@@ -338,11 +338,11 @@ function renderResults() {
 
   document.querySelector("#personality-title").textContent = getPersonalityTitle(lead.animal, profile);
   document.querySelector("#match-mode-note").textContent = balanced
-    ? "多个行为维度的分数接近；以下从不同动物类群中各选出最贴近的一种。"
-    : `${lead.animal.name}是不同类群中与你的加权行为倾向最接近的代表，子型由你的答案倾向决定。`;
+    ? "多个行为维度的分数接近；以下从水生、陆生和空中类别中各选出最贴近的一种。"
+    : `${lead.animal.name}是三大栖息类别中匹配值最高的代表，子型由你的答案倾向决定。`;
   document.querySelector("#results-intro").textContent = balanced
-    ? "你的多个行为维度较为均衡；每种动物来自不同类群，分别呈现与你相似的侧面。"
-    : "从不同动物类群中分别选出最接近你的代表；匹配值独立计算，不在前三名之间平分。";
+    ? "你的多个行为维度较为均衡；水生、陆生和空中动物分别呈现与你相似的侧面。"
+    : "水生（海洋、淡水）、陆生（陆地、两栖）和空中（树栖、飞禽）各取匹配值最高的动物；不设最低分门槛。";
   document.querySelector("#lead-intro").textContent = lead.animal.intro;
   document.querySelector("#lead-percent").textContent = `${lead.matchValue}%`;
   leadTraits.replaceChildren();
@@ -386,7 +386,7 @@ function renderResults() {
     card.setAttribute("aria-pressed", String(index === 0));
     card.setAttribute(
       "aria-label",
-      `第 ${index + 1} 名：${match.animal.name}，${match.lineage}类群匹配度 ${match.matchValue}%，查看动物介绍`,
+      `第 ${index + 1} 名：${match.habitat.label}类别，${match.animal.name}，匹配度 ${match.matchValue}%，查看动物介绍`,
     );
     rank.className = "result-rank";
     rank.textContent = `0${index + 1}`;
@@ -394,13 +394,13 @@ function renderResults() {
     name.className = "result-name";
     name.textContent = match.animal.name;
     group.className = "result-group";
-    group.textContent = match.lineage;
+    group.textContent = `${match.habitat.label} · ${match.animal.group}`;
     identity.append(name, group);
     share.className = "result-share";
     percentage.className = "share-number";
     percentage.textContent = `${match.matchValue}%`;
     shareLabel.className = "share-label";
-    shareLabel.textContent = "类群匹配度";
+    shareLabel.textContent = "类别匹配度";
     share.append(percentage, shareLabel);
     track.className = "score-track";
     fill.style.width = `${match.matchValue}%`;

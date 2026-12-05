@@ -10,12 +10,14 @@ import {
   getAnswerEvidence,
   getDimensionProfile,
   getEnvironmentPreferences,
+  getHabitatCategory,
   getJungFunctionProfile,
   getLeadTraits,
   getMatches,
   getPersonalityTitle,
   getSubtype,
   getTraitTotals,
+  habitatCategories,
   isBalanced,
   questions,
   traitNames,
@@ -97,39 +99,39 @@ test("balanced, companionship, observation and exploration profiles are classifi
   assert.equal(getPersonalityTitle(animal, balanced), "平衡型·多面适应者人格");
 });
 
-test("animal ranking uses weighted tendencies and distinct lineages", () => {
+test("animal ranking returns one weighted match from each habitat category", () => {
   const response = Array(questions.length).fill(null);
   response[0] = 0;
   response[5] = 0;
   const animals = [
-    { name: "社群型", group: "哺乳动物", dimensions: { bond: 1, care: 0.5 } },
+    { name: "社群型", group: "硬骨鱼", dimensions: { bond: 1, care: 0.5 } },
     { name: "探索型", group: "鸟类", dimensions: { explore: 1, adapt: 0.5 } },
     { name: "观察型", group: "爬行动物", dimensions: { observe: 1, calm: 0.5 } },
-    { name: "安静型", group: "两栖动物", dimensions: { space: 1, comfort: 0.5 } },
+    { name: "安静型", group: "哺乳动物", dimensions: { space: 1, comfort: 0.5 } },
   ];
   const matches = getMatches(animals, response);
   assert.equal(matches.length, 3);
   assert.equal(matches[0].animal.name, "社群型");
-  assert.equal(new Set(matches.map(({ lineage }) => lineage)).size, 3);
+  assert.deepEqual(new Set(matches.map(({ habitat }) => habitat.id)), new Set(["water", "land", "air"]));
   assert.ok(matches.every(({ matchValue, affinity }) => matchValue === Math.round(affinity * 1000) / 10));
   assert.ok(matches[0].affinity >= matches[1].affinity);
   assert.ok(getLeadTraits(matches[0].animal, getDimensionProfile(response)).length > 0);
 });
 
-test("results select the strongest match from each lineage and retain independent match values", () => {
+test("results select each habitat's strongest animal with no minimum match threshold", () => {
   const response = Array(questions.length).fill(null);
   response[0] = 0;
   const animals = [
-    { id: "mammal-low", name: "哺乳弱匹配", group: "哺乳动物", dimensions: { bond: 1, space: 1 } },
-    { id: "mammal-best", name: "哺乳最佳", group: "哺乳动物", dimensions: { bond: 1 } },
-    { id: "bird", name: "鸟类代表", group: "鸟类", dimensions: { bond: 1, space: 1 } },
-    { id: "fish", name: "鱼类代表", group: "硬骨鱼", dimensions: { bond: 1, space: 1, nature: 1 } },
-    { id: "reptile", name: "爬行代表", group: "爬行动物", dimensions: { bond: 1, space: 1, nature: 1, comfort: 1 } },
+    { id: "water-low", name: "水生弱匹配", group: "硬骨鱼", dimensions: { bond: 1, space: 1 } },
+    { id: "water-best", name: "水生最佳", group: "海绵动物", dimensions: { bond: 1 } },
+    { id: "air", name: "飞禽代表", group: "鸟类", dimensions: { bond: 1, space: 1 } },
+    { id: "land-best", name: "陆生代表", group: "哺乳动物", dimensions: { bond: 1, space: 1, nature: 1 } },
+    { id: "land-low", name: "陆生弱匹配", group: "爬行动物", dimensions: { bond: 1, space: 1, nature: 1, comfort: 1 } },
   ];
   const matches = getMatches(animals, response);
 
-  assert.deepEqual(matches.map(({ animal }) => animal.name), ["哺乳最佳", "鸟类代表", "鱼类代表"]);
-  assert.equal(new Set(matches.map(({ lineage }) => lineage)).size, 3);
+  assert.deepEqual(matches.map(({ animal }) => animal.name), ["水生最佳", "飞禽代表", "陆生代表"]);
+  assert.deepEqual(matches.map(({ habitat }) => habitat.id), ["water", "air", "land"]);
   assert.ok(matches[0].affinity > matches[1].affinity);
   assert.ok(matches[1].affinity > matches[2].affinity);
   assert.ok(matches.every(({ matchValue }) => matchValue >= 0 && matchValue <= 100));
@@ -158,10 +160,11 @@ test("personalized interpretation returns eight bounded Jung-style links and ans
 });
 
 test("equal animal affinities have a deterministic order and equal independent values", () => {
-  const animals = ["Zebra", "Antelope", "Badger"].map((name) => ({
-    name,
-    dimensions: { bond: 1 },
-  }));
+  const animals = [
+    { name: "Zebra", group: "鸟类", dimensions: { bond: 1 } },
+    { name: "Antelope", group: "哺乳动物", dimensions: { bond: 1 } },
+    { name: "Badger", group: "硬骨鱼", dimensions: { bond: 1 } },
+  ];
   const matches = getMatches(animals, Array(questions.length).fill(null));
   assert.deepEqual(matches.map(({ animal }) => animal.name), ["Antelope", "Badger", "Zebra"]);
   assert.deepEqual(matches.map(({ matchValue }) => matchValue), [0, 0, 0]);
@@ -171,6 +174,19 @@ test("invalid answer indexes fail clearly instead of producing fallback scores",
   const response = Array(questions.length).fill(null);
   response[0] = 99;
   assert.throws(() => getTraitTotals(response), RangeError);
+});
+
+test("habitat cues cover aquatic, terrestrial, arboreal and flying animals", () => {
+  assert.deepEqual(habitatCategories.map(({ id }) => id), ["water", "land", "air"]);
+  assert.equal(getHabitatCategory({ group: "哺乳动物", habits: "常在树枝和树冠间活动。" }), "air");
+  assert.equal(getHabitatCategory({ group: "鸟类", habits: "在海边浅水觅食。" }), "air");
+  assert.equal(getHabitatCategory({ group: "哺乳动物", habits: "飞行时依靠回声定位。" }), "air");
+  assert.equal(getHabitatCategory({ group: "两栖动物", habits: "在池塘和湿地活动。" }), "land");
+  assert.equal(getHabitatCategory({ group: "软体动物", habits: "生活在淡水河流中。" }), "water");
+  assert.deepEqual(
+    [...new Set(sourceData.animals.map(getHabitatCategory))].sort(),
+    ["air", "land", "water"],
+  );
 });
 
 test("all 300 document species are valid candidates with dimensional evidence", () => {
@@ -279,8 +295,8 @@ test("different complete answer patterns produce unique top-three species", () =
   const secondResults = getMatches(candidates, leastAligned);
   assert.equal(new Set(firstResults.map(({ animal }) => animal.id)).size, 3);
   assert.equal(new Set(secondResults.map(({ animal }) => animal.id)).size, 3);
-  assert.equal(new Set(firstResults.map(({ lineage }) => lineage)).size, 3);
-  assert.equal(new Set(secondResults.map(({ lineage }) => lineage)).size, 3);
+  assert.deepEqual(new Set(firstResults.map(({ habitat }) => habitat.id)), new Set(["water", "land", "air"]));
+  assert.deepEqual(new Set(secondResults.map(({ habitat }) => habitat.id)), new Set(["water", "land", "air"]));
   assert.notDeepEqual(
     firstResults.map(({ animal }) => animal.id),
     secondResults.map(({ animal }) => animal.id),

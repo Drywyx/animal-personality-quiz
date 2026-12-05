@@ -11,6 +11,12 @@ export const dimensions = [
   { id: "explore", label: "好奇探索" },
 ];
 
+export const habitatCategories = [
+  { id: "water", label: "水生", examples: "海洋 · 淡水" },
+  { id: "land", label: "陆生", examples: "陆地 · 两栖" },
+  { id: "air", label: "空中", examples: "树栖 · 飞禽" },
+];
+
 export const traitNames = {
   bond: "社交电量",
   care: "温柔照拂",
@@ -98,6 +104,33 @@ const curatedRepresentativeRecords = {
   spider: "园蛛",
   earthworm: "蚯蚓",
 };
+
+const aquaticGroups = new Set([
+  "海绵动物",
+  "刺胞与栉水母动物",
+  "海洋无脊椎动物",
+  "棘皮动物",
+  "原索动物",
+  "无颌鱼与软骨鱼",
+  "硬骨鱼",
+  "鱼类",
+]);
+const treeHabitatCues = /树栖|树上|树枝|树冠|林冠|枝头|枝叶间|树洞|攀树|树梢|树干上/;
+const aquaticHabitatCues =
+  /海洋|海水|海域|海中|海底|海面|海岸|海滩|海湾|浅海|深海|珊瑚礁|潮间带|潮池|河流|溪流|淡水|河口|池塘|湖泊|水底|水中|水域|水生|水面|水田|湿地|沼泽/;
+const aerialHabitatCues = /飞行|飞翔|滑翔|振翅|飞越|空中|飞到/;
+
+export function getHabitatCategory(animal) {
+  const facts = animal.facts || animal;
+  const group = facts.group || animal.group;
+  const habitatText = [facts.habits, facts.behavior, animal.intro].filter(Boolean).join(" ");
+
+  if (group === "鸟类" || treeHabitatCues.test(habitatText)) return "air";
+  if (group === "两栖动物") return "land";
+  if (aquaticGroups.has(group) || aquaticHabitatCues.test(habitatText)) return "water";
+  if (aerialHabitatCues.test(habitatText)) return "air";
+  return "land";
+}
 
 export function deriveAnimalDimensions(record) {
   const source = [record.habits, record.behavior, record.physiology, record.environment]
@@ -500,16 +533,17 @@ export function getMatches(animals, answers) {
       const affinity = totalWeight
         ? dimensions.reduce((sum, [trait, weight]) => sum + (profile[trait] || 0) * weight, 0) / totalWeight
         : 0;
-      return { animal, affinity, lineage: animal.facts?.group || animal.group || animal.id || animal.name };
+      const habitat = habitatCategories.find(({ id }) => id === getHabitatCategory(animal));
+      return { animal, affinity, habitat };
     })
     .sort((a, b) => b.affinity - a.affinity || a.animal.name.localeCompare(b.animal.name, "zh-CN"));
-  const bestByLineage = new Map();
+  const bestByHabitat = new Map();
   ranked.forEach((match) => {
-    if (!bestByLineage.has(match.lineage)) bestByLineage.set(match.lineage, match);
+    if (!bestByHabitat.has(match.habitat.id)) bestByHabitat.set(match.habitat.id, match);
   });
 
-  return [...bestByLineage.values()]
-    .slice(0, 3)
+  return [...bestByHabitat.values()]
+    .sort((a, b) => b.affinity - a.affinity || a.animal.name.localeCompare(b.animal.name, "zh-CN"))
     .map((match) => ({ ...match, matchValue: Math.round(match.affinity * 1000) / 10 }));
 }
 
