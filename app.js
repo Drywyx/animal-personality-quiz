@@ -415,7 +415,7 @@ function displayResultDetail(animal) {
 
   top.className = "detail-top";
   title.className = "detail-title";
-  title.textContent = `${animal.name}的小小档案`;
+  title.textContent = `${animal.name} · 相似倾向`;
   latin.className = "detail-latin";
   latin.textContent = animal.latin;
   top.append(art, title, latin);
@@ -428,26 +428,7 @@ function displayResultDetail(animal) {
     pill.textContent = trait;
     traits.append(pill);
   });
-  const sections = document.createElement("div");
-  sections.className = "result-facts";
-  if (animal.facts) {
-    [
-      ["生活习性", animal.facts.habits],
-      ["性格与反差", animal.facts.behavior],
-      ["特殊生理及作用", animal.facts.physiology],
-      ["环境影响", animal.facts.environment],
-      ["趣味冷知识", animal.facts.funFact],
-    ].forEach(([label, content]) => {
-      const section = document.createElement("section");
-      const heading = document.createElement("h3");
-      const paragraph = document.createElement("p");
-      heading.textContent = label;
-      paragraph.textContent = content;
-      section.append(heading, paragraph);
-      sections.append(section);
-    });
-  }
-  detail.replaceChildren(top, intro, traits, sections);
+  detail.replaceChildren(top, intro, traits);
 }
 
 function selectResult(selectedIndex) {
