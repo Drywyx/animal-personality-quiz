@@ -1,8 +1,11 @@
 import {
   dimensions,
   buildAnimalCandidates,
+  getAnswerEvidence,
   questions,
   getDimensionProfile,
+  getEnvironmentPreferences,
+  getJungFunctionProfile,
   getLeadTraits,
   getMatches,
   getPersonalityTitle,
@@ -338,7 +341,10 @@ function renderResults() {
   document.querySelector("#lead-intro").textContent = lead.animal.intro;
   document.querySelector("#lead-percent").textContent = `${lead.percentage}%`;
   leadTraits.replaceChildren();
-  getLeadTraits(lead.animal, profile).forEach(({ label }) => {
+  const leadLabels = [
+    ...new Set([lead.animal.signature, ...getLeadTraits(lead.animal, profile).map(({ label }) => label)].filter(Boolean)),
+  ];
+  leadLabels.slice(0, 3).forEach((label) => {
     const tag = document.createElement("span");
     tag.className = "lead-trait";
     tag.textContent = label;
@@ -352,6 +358,7 @@ function renderResults() {
   thirdArt.append(createAnimalArt(third.animal, "animal-art-small"));
   artStage.replaceChildren(mainArt, secondArt, thirdArt);
 
+  const usedResultTags = new Set();
   currentMatches.forEach((match, index) => {
     const card = document.createElement("button");
     const rank = document.createElement("span");
@@ -388,11 +395,21 @@ function renderResults() {
     fill.style.width = `${match.percentage}%`;
     track.append(fill);
     tags.className = "card-traits";
-    match.animal.traits.slice(0, 2).forEach((trait) => {
+    const availableTags = [
+      ...new Set([...(match.animal.signatures || []), ...match.animal.traits].filter(Boolean)),
+    ];
+    const cardTags = availableTags.filter((trait) => !usedResultTags.has(trait)).slice(0, 2);
+    if (cardTags.length < 2) {
+      availableTags.forEach((trait) => {
+        if (cardTags.length < 2 && !cardTags.includes(trait)) cardTags.push(trait);
+      });
+    }
+    cardTags.forEach((trait) => {
       const tag = document.createElement("span");
       tag.className = "card-trait";
       tag.textContent = trait;
       tags.append(tag);
+      usedResultTags.add(trait);
     });
     card.append(rank, art, identity, share, track, tags);
     card.addEventListener("click", () => selectResult(index));
@@ -400,11 +417,37 @@ function renderResults() {
   });
 
   resultDetail.replaceChildren();
-  displayResultDetail(currentMatches[0].animal);
+  displayResultDetail(currentMatches[0], profile);
   showView(resultsView);
 }
 
-function displayResultDetail(animal) {
+const shadowNotes = {
+  bond: "很在意连接时，可能会过度迎合熟悉的人，或把自己被排除在外看得格外重。",
+  care: "照拂别人太多时，可能忘了先确认自己的精力，也可能替对方做决定。",
+  space: "独处需求过强时，可能把本可沟通的关系也暂时关在门外。",
+  observe: "观察线索很敏锐，但想等到完全确定，可能会错过行动时机。",
+  action: "行动力过强时，可能先冲出去解决问题，之后才发现漏看了条件。",
+  explore: "新鲜感很有吸引力；选择太多时，也可能同时开启太多方向。",
+  adapt: "擅长转向，但变化太频繁时，长期计划可能难以落地。",
+  calm: "习惯稳住场面，有时会把自己的不舒服也一起压下去。",
+  order: "计划带来安全感；规则过密时，临时变化可能显得格外刺耳。",
+  comfort: "熟悉环境让人恢复精力，但也可能让新的体验显得不必要。",
+  nature: "容易被自然线索吸引时，也可能低估天气、路线和体力的限制。",
+  protect: "边界能保护自己；警戒过高时，也可能把试探误读成冒犯。",
+};
+
+function createDetailSection(title, className = "detail-analysis-section") {
+  const section = document.createElement("section");
+  const heading = document.createElement("h3");
+  section.className = className;
+  heading.className = "detail-section-title";
+  heading.textContent = title;
+  section.append(heading);
+  return section;
+}
+
+function displayResultDetail(match, profile) {
+  const animal = match.animal;
   const detail = document.querySelector("#result-detail");
   const top = document.createElement("div");
   const art = createAnimalArt(animal, "animal-art-detail");
@@ -412,6 +455,15 @@ function displayResultDetail(animal) {
   const latin = document.createElement("span");
   const intro = document.createElement("p");
   const traits = document.createElement("div");
+  const facts = createDetailSection("习性、特点与趣味冷知识", "detail-biology");
+  const factsGrid = document.createElement("div");
+  const evidenceSection = createDetailSection("为什么会匹配到它");
+  const evidenceList = document.createElement("div");
+  const personalitySection = createDetailSection("你的性格侧写与另一面");
+  const jungSection = createDetailSection("荣格八维 · 趣味映射");
+  const jungList = document.createElement("div");
+  const environmentSection = createDetailSection("更合拍的环境与节奏");
+  const environmentList = document.createElement("div");
 
   top.className = "detail-top";
   title.className = "detail-title";
@@ -422,13 +474,153 @@ function displayResultDetail(animal) {
   intro.className = "detail-intro";
   intro.textContent = animal.intro;
   traits.className = "trait-list";
-  animal.traits.forEach((trait) => {
+  [...new Set([...(animal.signatures || []), ...animal.traits].filter(Boolean))].forEach((trait) => {
     const pill = document.createElement("span");
     pill.className = "trait-pill";
     pill.textContent = trait;
     traits.append(pill);
   });
-  detail.replaceChildren(top, intro, traits);
+  factsGrid.className = "detail-facts-grid";
+  [
+    ["生活习性", animal.facts?.habits || animal.intro],
+    ["行为特点与反差", animal.facts?.behavior || animal.intro],
+    ["特殊本领", animal.facts?.physiology || animal.intro],
+    ["生态角色", animal.facts?.environment || animal.intro],
+    ["趣味冷知识", animal.facts?.funFact || animal.intro],
+  ].forEach(([label, text]) => {
+    const item = document.createElement("article");
+    const heading = document.createElement("h4");
+    const paragraph = document.createElement("p");
+    item.className = "detail-fact-item";
+    heading.textContent = label;
+    paragraph.textContent = text;
+    item.append(heading, paragraph);
+    factsGrid.append(item);
+  });
+  facts.append(factsGrid);
+  if (animal.facts && animal.facts.name !== animal.name) {
+    const source = document.createElement("p");
+    source.className = "detail-source-note";
+    source.textContent = `相关代表种资料：${animal.facts.name}。物种间存在差异，这些特点不一定适用于整个类群。`;
+    facts.append(source);
+  }
+
+  const signals = getLeadTraits(animal, profile, 3);
+  const evidence = getAnswerEvidence(answers, signals, 3);
+  const evidenceNote = document.createElement("p");
+  evidenceNote.className = "analysis-method-note";
+  evidenceNote.textContent =
+    "把你选中的具体反应，与动物档案中归纳出的行为线索并排对照；相似的是行为倾向，不是把动物行为直接套在人身上。";
+  evidenceList.className = "answer-evidence-list";
+  evidence.forEach((item) => {
+    const card = document.createElement("article");
+    const label = document.createElement("span");
+    const prompt = document.createElement("p");
+    const selected = document.createElement("blockquote");
+    card.className = "answer-evidence";
+    label.className = "evidence-label";
+    label.textContent = item.label;
+    prompt.className = "evidence-prompt";
+    prompt.textContent = item.prompt;
+    selected.textContent = item.answer;
+    card.append(label, prompt, selected);
+    evidenceList.append(card);
+  });
+  evidenceSection.append(evidenceNote, evidenceList);
+
+  const personality = document.createElement("p");
+  const shadow = document.createElement("p");
+  const highlightedSignals = signals.map(({ label }) => label);
+  personality.className = "detail-analysis-copy";
+  personality.textContent = highlightedSignals.length
+    ? `这次答案中，${highlightedSignals.join("、")}与你选择的${animal.name}特征较为契合；它描述的是倾向，不是固定性格。`
+    : "这次答案呈现多种并行倾向，没有单一特征明显占优。";
+  shadow.className = "detail-shadow-note";
+  shadow.textContent = signals[0]
+    ? `这项优势的另一面：${shadowNotes[signals[0].trait] || "倾向太强时，也可能让你忽略其他选择。"}`
+    : "倾向太强时，也可能让人忽略其他选择。";
+  personalitySection.append(personality, shadow);
+
+  const jungFunctions = getJungFunctionProfile(profile);
+  const strongestFunctionIds = new Set(jungFunctions.slice(0, 2).map(({ id }) => id));
+  jungList.className = "analysis-meter-list";
+  jungFunctions.forEach((fn) => {
+    const row = document.createElement("div");
+    const label = document.createElement("div");
+    const title = document.createElement("strong");
+    const description = document.createElement("span");
+    const value = document.createElement("small");
+    const track = document.createElement("span");
+    const fill = document.createElement("span");
+    row.className = `analysis-meter${strongestFunctionIds.has(fn.id) ? " is-highlighted" : ""}`;
+    label.className = "analysis-meter-label";
+    title.textContent = `${fn.id} · ${fn.name}`;
+    description.textContent = fn.description;
+    value.textContent = `${Math.round(fn.score * 100)}/100`;
+    track.className = "analysis-meter-track";
+    fill.className = "analysis-meter-fill";
+    fill.style.width = `${Math.round(fn.score * 100)}%`;
+    label.append(title, description, value);
+    track.append(fill);
+    row.append(label, track);
+    jungList.append(row);
+  });
+  const jungNote = document.createElement("p");
+  jungNote.className = "analysis-disclaimer";
+  jungNote.textContent =
+    "把答题维度与荣格功能名称作松散联想，不是标准化测验，也不等同于 MBTI 或心理诊断。条形长度仅表示本次问卷内的相对映射。";
+  jungSection.append(jungList, jungNote);
+
+  const preferences = getEnvironmentPreferences(profile);
+  const topPreference = preferences[0];
+  const environmentAnswers = questions
+    .map((question, index) => ({ question, answer: question.answers[answers[index]] }))
+    .filter(({ question, answer }) => question.category.startsWith("04 /") && answer)
+    .slice(0, 2);
+  environmentList.className = "environment-preferences";
+  preferences.forEach((preference, index) => {
+    const row = document.createElement("div");
+    const label = document.createElement("div");
+    const name = document.createElement("strong");
+    const description = document.createElement("span");
+    const track = document.createElement("span");
+    const fill = document.createElement("span");
+    row.className = `environment-preference${index === 0 ? " is-highlighted" : ""}`;
+    label.className = "environment-preference-label";
+    name.textContent = preference.label;
+    description.textContent = preference.description;
+    track.className = "analysis-meter-track";
+    fill.className = "analysis-meter-fill";
+    fill.style.width = `${Math.round(preference.score * 100)}%`;
+    label.append(name, description);
+    track.append(fill);
+    row.append(label, track);
+    environmentList.append(row);
+  });
+  if (topPreference) {
+    const preferenceSummary = document.createElement("p");
+    preferenceSummary.className = "detail-analysis-copy";
+    preferenceSummary.textContent = `本次相对更偏向「${topPreference.label}」；这是从你的选择推得的环境节奏，不是固定需求。`;
+    environmentSection.append(preferenceSummary);
+  }
+  environmentAnswers.forEach(({ question, answer }) => {
+    const choice = document.createElement("p");
+    choice.className = "environment-choice";
+    choice.textContent = `「${answer.text}」`;
+    environmentSection.append(choice);
+  });
+  environmentSection.append(environmentList);
+
+  detail.replaceChildren(
+    top,
+    intro,
+    traits,
+    facts,
+    evidenceSection,
+    personalitySection,
+    jungSection,
+    environmentSection,
+  );
 }
 
 function selectResult(selectedIndex) {
@@ -437,7 +629,8 @@ function selectResult(selectedIndex) {
     card.classList.toggle("is-active", selected);
     card.setAttribute("aria-pressed", String(selected));
   });
-  displayResultDetail(currentMatches[selectedIndex].animal);
+  displayResultDetail(currentMatches[selectedIndex], getDimensionProfile(answers));
+  document.querySelector("#result-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 async function loadAnimalCandidates() {

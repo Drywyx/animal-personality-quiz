@@ -60,6 +60,45 @@ const groupFallbackTraits = {
   哺乳动物: ["observe", "adapt", "action"],
 };
 
+const animalSignatureCues = [
+  { cues: ["过滤", "滤食"], label: "过滤式取食" },
+  { cues: ["共生"], label: "共生搭档" },
+  { cues: ["迁徙"], label: "长距迁徙" },
+  { cues: ["洄游"], label: "洄游导航" },
+  { cues: ["伪装"], label: "伪装藏身" },
+  { cues: ["拟态"], label: "拟态策略" },
+  { cues: ["变色"], label: "变色沟通" },
+  { cues: ["工具"], label: "工具运用" },
+  { cues: ["储藏", "储存"], label: "食物储藏" },
+  { cues: ["育幼", "育雏", "哺育"], label: "亲代照料" },
+  { cues: ["护卵", "孵卵", "守卵"], label: "守卵护巢" },
+  { cues: ["夜间", "夜行"], label: "夜行策略" },
+  { cues: ["洞穴", "挖洞", "穴居"], label: "洞穴生活" },
+  { cues: ["毒液", "毒刺"], label: "毒性防御" },
+  { cues: ["断尾", "再生"], label: "再生脱身" },
+  { cues: ["发声", "鸣叫", "叫声"], label: "声音信号" },
+  { cues: ["深潜", "潜水"], label: "潜水觅食" },
+  { cues: ["滑翔"], label: "滑翔移动" },
+  { cues: ["吸盘"], label: "吸附行动" },
+  { cues: ["喷水"], label: "喷水防御" },
+  { cues: ["群居", "群体"], label: "群体协作" },
+  { cues: ["独居", "独自生活"], label: "独行策略" },
+  { cues: ["发光"], label: "生物发光" },
+  { cues: ["寄生"], label: "寄生策略" },
+  { cues: ["警戒", "威吓"], label: "警戒反差" },
+  { cues: ["盲肠发酵", "反刍"], label: "特殊消化" },
+];
+
+const curatedRepresentativeRecords = {
+  crow: "灰乌鸦",
+  chameleon: "高冠变色龙",
+  gecko: "豹纹守宫",
+  frog: "黑斑蛙",
+  coral: "鹿角珊瑚",
+  spider: "园蛛",
+  earthworm: "蚯蚓",
+};
+
 export function deriveAnimalDimensions(record) {
   const source = [record.habits, record.behavior, record.physiology, record.environment]
     .filter(Boolean)
@@ -78,6 +117,22 @@ export function deriveAnimalDimensions(record) {
   return result;
 }
 
+export function deriveAnimalSignatures(record) {
+  const source = [record.habits, record.behavior, record.physiology, record.environment, record.funFact]
+    .filter(Boolean)
+    .join(" ");
+  const signatures = animalSignatureCues
+    .filter(({ cues }) => cues.some((cue) => source.includes(cue)))
+    .map(({ label }) => label)
+    .slice(0, 2);
+  if (signatures.length) return signatures;
+
+  const distinctivePhrase = (record.funFact || record.behavior || record.habits || "")
+    .split(/[，。；！？]/u)[0]
+    .trim();
+  return [distinctivePhrase ? `${distinctivePhrase.slice(0, 9)}…` : "独特生态策略"];
+}
+
 function normalizeScientificName(value) {
   return (value || "").toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -86,24 +141,33 @@ export function buildAnimalCandidates(curatedAnimals, records) {
   const candidates = curatedAnimals.map((animal) => ({ ...animal, sourceIds: [] }));
   records.forEach((record) => {
     const latin = normalizeScientificName(record.latin);
-    const existing = latin && candidates.find((animal) => normalizeScientificName(animal.latin) === latin);
+    const existing = candidates.find(
+      (animal) =>
+        (latin && normalizeScientificName(animal.latin) === latin) ||
+        curatedRepresentativeRecords[animal.id] === record.name,
+    );
     if (existing) {
       existing.sourceIds.push(record.id);
       existing.facts = record;
+      existing.signatures = deriveAnimalSignatures(record);
+      existing.signature = existing.signatures[0];
       return;
     }
 
     const dimensions = deriveAnimalDimensions(record);
-    const traits = Object.entries(dimensions)
+    const tendencyTraits = Object.entries(dimensions)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
+      .slice(0, 2)
       .map(([trait]) => traitNames[trait]);
+    const signatures = deriveAnimalSignatures(record);
     candidates.push({
       id: `document-${record.id}`,
       name: record.name,
       latin: record.latin,
       group: record.group,
-      traits,
+      traits: tendencyTraits,
+      signatures,
+      signature: signatures[0],
       intro: record.behavior || record.habits,
       dimensions,
       facts: record,
@@ -165,7 +229,7 @@ export const questions = [
       ["边界感清晰：当下说明这件事让我不舒服，并讲清规则。", 3, { action: 1, bond: 1 }],
       ["先问缘由：了解发生了什么，再提出以后先打招呼。", 2, { observe: 1, adapt: 1 }],
       ["等情绪平稳：之后找合适时机私下说清楚。", 1, { calm: 2, care: 1 }],
-      ["先不提：只把东西收好，希望对方能自己注意到。", 0, { space: 1, comfort: 1 }],
+      ["表面说没关系：之后把重要物品都藏起来，不再相信对方会先问。", 0, { space: 1, comfort: 1 }],
     ]),
   },
   {
@@ -225,7 +289,7 @@ export const questions = [
       ["边界感清晰：当场指出玩笑越界，请对方停下。", 3, { action: 1, calm: 1 }],
       ["直接但留余地：告诉朋友我不喜欢这个说法，之后再私下解释。", 2, { bond: 1, care: 1 }],
       ["先观察：看看是不是偶发，再找机会单独沟通。", 1, { observe: 1, calm: 1 }],
-      ["暂时回避：换话题或离开现场，不想把气氛弄僵。", 0, { space: 1, adapt: 1 }],
+      ["表面跟着笑：回头把这位朋友移出信任圈，不再分享真心话。", 0, { space: 1, adapt: 1 }],
     ]),
   },
   {
@@ -237,7 +301,7 @@ export const questions = [
       ["先稳住节奏：停几秒听完，再确认自己理解得对不对。", 3, { observe: 1, bond: 1 }],
       ["把事情说开：马上问清具体问题，一起找修正办法。", 2, { action: 1, care: 1 }],
       ["缓一缓再谈：先离开现场整理情绪，稍后再回应。", 1, { space: 1, protect: 1 }],
-      ["快速防御：立刻解释自己的理由，不想被误会。", 0, { protect: 2, action: 1 }],
+      ["快速反击：翻出对方之前的错，先确保自己不落下风。", 0, { protect: 2, action: 1 }],
     ]),
   },
   {
@@ -461,4 +525,102 @@ export function getLeadTraits(animal, profile, count = 3) {
     .sort((a, b) => b.score - a.score)
     .slice(0, count)
     .map(({ trait, label }) => ({ trait, label }));
+}
+
+const jungFunctionDimensions = [
+  { id: "Fe", name: "外倾情感", description: "关系连接、照拂同伴与群体氛围", traits: ["bond", "care"] },
+  { id: "Fi", name: "内倾情感", description: "个人边界、自主空间与真实需求", traits: ["protect", "space"] },
+  { id: "Ti", name: "内倾思维", description: "观察线索、核对细节后再判断", traits: ["observe"] },
+  { id: "Te", name: "外倾思维", description: "安排步骤、协调资源并推动行动", traits: ["action", "order"] },
+  { id: "Ni", name: "内倾直觉", description: "沉淀信息、等待方向逐渐清晰", traits: ["calm", "adapt"] },
+  { id: "Ne", name: "外倾直觉", description: "探索可能、在变化中联想新方案", traits: ["explore", "adapt"] },
+  { id: "Si", name: "内倾感觉", description: "熟悉节奏、稳定环境与经验参照", traits: ["comfort", "order"] },
+  { id: "Se", name: "外倾感觉", description: "关注现场线索、自然环境与即时行动", traits: ["nature", "action"] },
+];
+
+export function getJungFunctionProfile(profile) {
+  return jungFunctionDimensions
+    .map((fn) => ({
+      ...fn,
+      score: fn.traits.reduce((sum, trait) => sum + (profile[trait] || 0), 0) / fn.traits.length,
+    }))
+    .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id));
+}
+
+const environmentPreferenceDimensions = [
+  {
+    id: "open",
+    label: "自然与探索",
+    description: "对户外、新路线和留白空间的兴趣",
+    traits: ["nature", "explore", "adapt"],
+  },
+  {
+    id: "stable",
+    label: "熟悉与稳定",
+    description: "对可预期节奏、熟悉路线和舒适落脚点的偏好",
+    traits: ["comfort", "order", "calm"],
+  },
+  {
+    id: "quiet",
+    label: "独处与低刺激",
+    description: "对个人空间、安静环境和清晰边界的需要",
+    traits: ["space", "protect", "calm"],
+  },
+  {
+    id: "social",
+    label: "热闹与连接",
+    description: "从同伴互动、共享体验中获得的动力",
+    traits: ["bond", "care"],
+  },
+];
+
+export function getEnvironmentPreferences(profile) {
+  return environmentPreferenceDimensions
+    .map((preference) => ({
+      ...preference,
+      score: preference.traits.reduce((sum, trait) => sum + (profile[trait] || 0), 0) / preference.traits.length,
+    }))
+    .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id));
+}
+
+export function getAnswerEvidence(answers, signals, count = 3) {
+  if (count <= 0) return [];
+  const candidates = [];
+  signals.forEach(({ trait, label }) => {
+    questions.forEach((question, questionIndex) => {
+      const answerIndex = answers[questionIndex];
+      if (answerIndex === null || answerIndex === undefined) return;
+      const answer = question.answers[answerIndex];
+      if (!answer) throw new RangeError(`Invalid answer index for question ${questionIndex + 1}`);
+      const contribution = (answer.scores[trait] || 0) * question.weight;
+      if (contribution) {
+        candidates.push({
+          trait,
+          label,
+          questionIndex,
+          prompt: question.prompt,
+          answer: answer.text,
+          contribution,
+        });
+      }
+    });
+  });
+
+  candidates.sort(
+    (left, right) =>
+      right.contribution - left.contribution ||
+      left.questionIndex - right.questionIndex ||
+      left.trait.localeCompare(right.trait),
+  );
+  const selected = [];
+  const usedQuestions = new Set();
+  const usedTraits = new Set();
+  for (const candidate of candidates) {
+    if (usedQuestions.has(candidate.questionIndex) || usedTraits.has(candidate.trait)) continue;
+    selected.push(candidate);
+    usedQuestions.add(candidate.questionIndex);
+    usedTraits.add(candidate.trait);
+    if (selected.length >= count) break;
+  }
+  return selected;
 }

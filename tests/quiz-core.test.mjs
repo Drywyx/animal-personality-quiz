@@ -5,8 +5,12 @@ import { filterAnimals } from "../field-guide-core.js";
 import {
   buildAnimalCandidates,
   deriveAnimalDimensions,
+  deriveAnimalSignatures,
   dimensions,
+  getAnswerEvidence,
   getDimensionProfile,
+  getEnvironmentPreferences,
+  getJungFunctionProfile,
   getLeadTraits,
   getMatches,
   getPersonalityTitle,
@@ -46,6 +50,7 @@ test("the test has 20 scenario questions and exactly two primary questions per d
     ),
     "at least some answers should score multiple dimensions",
   );
+  assert.ok(questions.some((question) => question.answers.some((answer) => /反击|移出信任圈/u.test(answer.text))));
 });
 
 test("question weights multiply scores and cross-dimension scores are retained", () => {
@@ -110,6 +115,27 @@ test("animal ranking uses normalized weighted tendencies and top-three shares su
   assert.ok(getLeadTraits(matches[0].animal, getDimensionProfile(response)).length > 0);
 });
 
+test("personalized interpretation returns eight bounded Jung-style links and answer evidence", () => {
+  const profile = Object.fromEntries(Object.keys(traitNames).map((trait) => [trait, 0]));
+  profile.bond = 0.9;
+  profile.care = 0.8;
+  profile.explore = 0.5;
+  profile.nature = 0.7;
+  const functions = getJungFunctionProfile(profile);
+  assert.equal(functions.length, 8);
+  assert.equal(new Set(functions.map(({ id }) => id)).size, 8);
+  assert.equal(functions[0].id, "Fe");
+  assert.ok(functions.every(({ score }) => score >= 0 && score <= 1));
+  assert.equal(getEnvironmentPreferences(profile).length, 4);
+
+  const response = Array(questions.length).fill(null);
+  response[0] = 0;
+  const evidence = getAnswerEvidence(response, [{ trait: "bond", label: traitNames.bond }]);
+  assert.equal(evidence.length, 1);
+  assert.equal(evidence[0].prompt, questions[0].prompt);
+  assert.equal(evidence[0].answer, questions[0].answers[0].text);
+});
+
 test("equal animal affinities have a deterministic order and valid shares", () => {
   const animals = ["Zebra", "Antelope", "Badger"].map((name) => ({
     name,
@@ -136,7 +162,9 @@ test("all 300 document species are valid candidates with dimensional evidence", 
       assert.ok(record[field], `${record.id} is missing ${field}`);
     });
     const profile = deriveAnimalDimensions(record);
+    const signatures = deriveAnimalSignatures(record);
     assert.ok(Object.keys(profile).length >= 3, `${record.name} has too few matched tendencies`);
+    assert.ok(signatures.length > 0, `${record.name} needs a distinctive fact-based tag`);
     Object.entries(profile).forEach(([trait, score]) => {
       assert.ok(Object.hasOwn(traitNames, trait), `unknown tendency: ${trait}`);
       assert.ok(score >= 1 && score <= 3, `invalid tendency score for ${record.name}`);
@@ -148,6 +176,11 @@ test("all 300 document species are valid candidates with dimensional evidence", 
   const representedSourceIds = candidates.flatMap(({ sourceIds }) => sourceIds);
   assert.equal(new Set(representedSourceIds).size, 300);
   assert.deepEqual(representedSourceIds.sort(), sourceData.animals.map(({ id }) => id).sort());
+  assert.ok(new Set(sourceData.animals.map((record) => deriveAnimalSignatures(record)[0])).size >= 25);
+  candidates.forEach((animal) => {
+    const tags = [...(animal.signatures || []), ...animal.traits];
+    assert.equal(new Set(tags).size, tags.length, `${animal.name} has duplicate primary tags`);
+  });
 });
 
 test("curated species keep their richer profiles while document facts are attached without duplicates", () => {
@@ -169,6 +202,40 @@ test("curated species keep their richer profiles while document facts are attach
   assert.equal(retained.facts, firstRecord);
   assert.equal(retained.intro, curated.intro);
   assert.equal(new Set(representedSourceIds).size, 300);
+});
+
+test("broad curated results receive facts from a named representative species", () => {
+  const curated = [
+    { id: "elephant", latin: "Elephas maximus" },
+    { id: "wolf", latin: "Canis lupus" },
+    { id: "cat", latin: "Felis catus" },
+    { id: "crow", latin: "Corvus spp." },
+    { id: "penguin", latin: "Aptenodytes forsteri" },
+    { id: "owl", latin: "Tyto alba" },
+    { id: "chameleon", latin: "Chamaeleonidae" },
+    { id: "gecko", latin: "Gekkota" },
+    { id: "frog", latin: "Anura" },
+    { id: "salmon", latin: "Salmo salar" },
+    { id: "clownfish", latin: "Amphiprion ocellaris" },
+    { id: "octopus", latin: "Octopus vulgaris" },
+    { id: "coral", latin: "Anthozoa" },
+    { id: "bee", latin: "Apis mellifera" },
+    { id: "spider", latin: "Araneae" },
+    { id: "earthworm", latin: "Megascolecidae" },
+  ].map((animal) => ({
+    ...animal,
+    name: animal.id,
+    group: "测试类群",
+    traits: [],
+    intro: "测试介绍",
+    dimensions: { observe: 1 },
+  }));
+  const candidates = buildAnimalCandidates(curated, sourceData.animals);
+  curated.forEach(({ id }) => {
+    const candidate = candidates.find((animal) => animal.id === id);
+    assert.ok(candidate.facts?.funFact, `${id} is missing representative facts`);
+    assert.ok(candidate.signature, `${id} is missing a distinctive tag`);
+  });
 });
 
 test("different complete answer patterns produce unique top-three species", () => {
