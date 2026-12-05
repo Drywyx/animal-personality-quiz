@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="搜索和浏览 300 种动物的生活习性、行为反差、生理特点、生态作用与趣味冷知识。"
+    />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>300种动物图鉴 — 野性侧写</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./field-guide.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="./index.html" aria-label="返回野性侧写首页">
+          <span class="brand-mark" aria-hidden="true">野</span>
+          <span>野性侧写</span>
+        </a>
+        <div class="header-right">
+          <a class="header-guide-link" href="./index.html">回到测试 <span aria-hidden="true">↗</span></a>
+          <span class="header-note">300 种动物的简明档案</span>
+        </div>
+      </header>
+
+      <main class="field-guide-view" aria-labelledby="guide-title">
+        <section class="guide-heading">
+          <p class="eyebrow"><span class="eyebrow-line"></span> A SMALL FIELD GUIDE</p>
+          <h1 id="guide-title">认识三百种<br /><span>不止一种模样</span></h1>
+          <p class="guide-intro">
+            搜索名字、类群或档案里的线索。了解动物如何生活、适应环境，也看看它们身上那些意想不到的细节。
+          </p>
+        </section>
+
+        <section class="guide-explorer" aria-label="搜索动物图鉴">
+          <div class="guide-controls">
+            <label class="guide-search">
+              <span>搜索动物</span>
+              <input
+                id="animal-search"
+                type="search"
+                placeholder="中文名、学名或关键词"
+                autocomplete="off"
+                disabled
+              />
+            </label>
+            <label class="guide-group-filter">
+              <span>动物类群</span>
+              <select id="group-filter" disabled>
+                <option value="">全部 18 个类群</option>
+              </select>
+            </label>
+            <button class="button button-quiet guide-clear" id="clear-filters" type="button" disabled>
+              清除筛选
+            </button>
+          </div>
+          <div class="guide-results-heading">
+            <p id="result-count" role="status" aria-live="polite">正在载入动物档案…</p>
+            <span>点选卡片，阅读完整档案</span>
+          </div>
+          <div class="guide-grid" id="animal-grid"></div>
+          <p class="guide-empty" id="guide-empty" hidden>没有找到相符的动物，试试更短的关键词或其他类群。</p>
+        </section>
+      </main>
+
+      <dialog class="animal-dialog" id="animal-dialog" aria-labelledby="detail-name">
+        <div class="dialog-topline">
+          <span class="eyebrow"><span class="eyebrow-line"></span> SPECIES NOTES</span>
+          <button class="dialog-close" id="close-detail" type="button" aria-label="关闭动物档案">×</button>
+        </div>
+        <div class="animal-detail-content" id="animal-detail-content"></div>
+        <p class="detail-caution">行为会随个体、环境与情境变化；这里的文字描述倾向与生态特点，不给动物贴拟人化标签。</p>
+      </dialog>
+
+      <footer class="site-footer">
+        <span>野性侧写 <span class="footer-dot">·</span> A FIELD GUIDE TO YOU</span>
+        <span>让好奇，成为一种栖息地。</span>
+      </footer>
+    </div>
+  </body>
+</html>

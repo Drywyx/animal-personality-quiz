@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { filterAnimals } from "../field-guide-core.js";
 import {
   buildAnimalCandidates,
   deriveAnimalDimensions,
@@ -194,4 +195,13 @@ test("different complete answer patterns produce unique top-three species", () =
     firstResults.map(({ animal }) => animal.id),
     secondResults.map(({ animal }) => animal.id),
   );
+});
+
+test("the independent field guide searches names and facts, with group filtering", () => {
+  assert.deepEqual(filterAnimals(sourceData.animals, { query: "Spongia officinalis" }).map(({ id }) => id), ["001"]);
+  assert.deepEqual(filterAnimals(sourceData.animals, { query: "过滤水中细菌" }).map(({ id }) => id), ["001"]);
+  const marine = filterAnimals(sourceData.animals, { group: "海绵动物" });
+  assert.equal(marine.length, sourceData.groups.find(({ name }) => name === "海绵动物").count);
+  assert.ok(marine.every(({ group }) => group === "海绵动物"));
+  assert.equal(filterAnimals(sourceData.animals, { query: "no-such-species" }).length, 0);
 });
