@@ -1574,7 +1574,7 @@ a:focus-visible {
   display: grid;
   min-width: 0;
   min-height: 195px;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 62px minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
   align-content: start;
   gap: 10px 12px;
@@ -1600,27 +1600,22 @@ a:focus-visible {
   letter-spacing: 0.05em;
 }
 
-.guide-animal-mark {
-  display: grid;
-  width: 46px;
-  height: 46px;
+.guide-animal-art {
+  display: block;
+  width: 60px;
+  height: 60px;
   grid-column: 1;
   grid-row: 2;
-  place-items: center;
-  border: 1px solid rgb(62 89 70 / 14%);
-  border-radius: 50%;
-  color: var(--forest);
-  font-size: 19px;
-  font-weight: 600;
+  overflow: visible;
 }
 
-.guide-tone-0 .guide-animal-mark { background: #e6eee3; }
-.guide-tone-1 .guide-animal-mark { background: #f0e5ee; color: #846b88; }
-.guide-tone-2 .guide-animal-mark { background: #eee8db; color: #8c7449; }
-.guide-tone-3 .guide-animal-mark { background: #e6eceb; color: #5e8082; }
-.guide-tone-4 .guide-animal-mark { background: #e7ece1; color: #657b60; }
-.guide-tone-5 .guide-animal-mark { background: #f1e7de; color: #a46f50; }
-.guide-tone-6 .guide-animal-mark { background: #e2eaf0; color: #5e7890; }
+.guide-tone-0 { --guide-primary: #657c66; --guide-light: #dce8d9; --guide-accent: #d58c6e; }
+.guide-tone-1 { --guide-primary: #526f61; --guide-light: #e4e9dc; --guide-accent: #d58c6e; }
+.guide-tone-2 { --guide-primary: #658a72; --guide-light: #e0e9d8; --guide-accent: #d4a36f; }
+.guide-tone-3 { --guide-primary: #588b70; --guide-light: #e2ecd9; --guide-accent: #d58c6e; }
+.guide-tone-4 { --guide-primary: #64849a; --guide-light: #e0ebed; --guide-accent: #d58c6e; }
+.guide-tone-5 { --guide-primary: #8b718e; --guide-light: #eee5ed; --guide-accent: #d58c6e; }
+.guide-tone-6 { --guide-primary: #9a8055; --guide-light: #f0e9d8; --guide-accent: #d58c6e; }
 
 .guide-animal-identity {
   display: grid;
@@ -1722,22 +1717,36 @@ a:focus-visible {
 }
 
 .animal-detail-heading {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 16px;
   margin: 20px 0 22px;
 }
 
+.animal-detail-art {
+  width: 88px;
+  height: 88px;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+
 .detail-group-label {
+  grid-column: 2;
   color: var(--forest);
   font-size: 10px;
 }
 
 .animal-detail-name {
-  margin: 7px 0 3px;
+  grid-column: 2;
+  margin: 0;
   font-size: clamp(25px, 5vw, 35px);
   font-weight: 600;
   letter-spacing: -0.04em;
 }
 
 .animal-detail-latin {
+  grid-column: 2;
   margin: 0;
   color: #8c958a;
   font-family: var(--sans);
