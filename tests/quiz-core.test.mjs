@@ -176,13 +176,44 @@ test("invalid answer indexes fail clearly instead of producing fallback scores",
   assert.throws(() => getTraitTotals(response), RangeError);
 });
 
-test("habitat cues cover aquatic, terrestrial, arboreal and flying animals", () => {
+test("habitat classification uses habitat text, not metaphors or incidental behavior", () => {
   assert.deepEqual(habitatCategories.map(({ id }) => id), ["water", "land", "air"]);
   assert.equal(getHabitatCategory({ group: "哺乳动物", habits: "常在树枝和树冠间活动。" }), "air");
   assert.equal(getHabitatCategory({ group: "鸟类", habits: "在海边浅水觅食。" }), "air");
   assert.equal(getHabitatCategory({ group: "哺乳动物", habits: "飞行时依靠回声定位。" }), "air");
   assert.equal(getHabitatCategory({ group: "两栖动物", habits: "在池塘和湿地活动。" }), "land");
   assert.equal(getHabitatCategory({ group: "软体动物", habits: "生活在淡水河流中。" }), "water");
+  assert.equal(getHabitatCategory({ group: "哺乳动物", habits: "在森林和湿地中活动。" }), "land");
+  assert.equal(getHabitatCategory({ group: "刺胞与栉水母动物", habits: "生活在浅海。", behavior: "外表像静止树枝。" }), "water");
+  assert.equal(getHabitatCategory({ group: "甲壳动物", habits: "生活在热带岛屿。", behavior: "能攀树并夹击。" }), "land");
+
+  const coral = sourceData.animals.find(({ name }) => name === "鹿角珊瑚");
+  const coconutCrab = sourceData.animals.find(({ name }) => name === "椰子蟹");
+  const treeFrog = sourceData.animals.find(({ name }) => name === "红眼树蛙");
+  const ballPython = sourceData.animals.find(({ name }) => name === "球蟒");
+  const netPython = sourceData.animals.find(({ name }) => name === "网纹蟒");
+  const raccoon = sourceData.animals.find(({ name }) => name === "浣熊");
+  const tiger = sourceData.animals.find(({ name }) => name === "老虎");
+  const antlion = sourceData.animals.find(({ name }) => name === "蚁狮");
+  assert.equal(getHabitatCategory(coral), "water");
+  assert.equal(getHabitatCategory(coconutCrab), "land");
+  assert.equal(getHabitatCategory(treeFrog), "land");
+  assert.equal(getHabitatCategory(ballPython), "land");
+  assert.equal(getHabitatCategory(netPython), "land");
+  assert.equal(getHabitatCategory(raccoon), "land");
+  assert.equal(getHabitatCategory(tiger), "land");
+  assert.equal(getHabitatCategory(antlion), "land");
+
+  const aquaticGroups = ["海绵动物", "刺胞与栉水母动物", "棘皮动物", "原索动物", "无颌鱼与软骨鱼", "硬骨鱼"];
+  sourceData.animals
+    .filter(({ group }) => aquaticGroups.includes(group))
+    .forEach((animal) => assert.equal(getHabitatCategory(animal), "water", animal.name));
+  sourceData.animals
+    .filter(({ group }) => group === "鸟类")
+    .forEach((animal) => assert.equal(getHabitatCategory(animal), "air", animal.name));
+  sourceData.animals
+    .filter(({ group }) => group === "两栖动物")
+    .forEach((animal) => assert.equal(getHabitatCategory(animal), "land", animal.name));
   assert.deepEqual(
     [...new Set(sourceData.animals.map(getHabitatCategory))].sort(),
     ["air", "land", "water"],

@@ -115,19 +115,25 @@ const aquaticGroups = new Set([
   "硬骨鱼",
   "鱼类",
 ]);
-const treeHabitatCues = /树栖|树上|树枝|树冠|林冠|枝头|枝叶间|树洞|攀树|树梢|树干上/;
+const treeHabitatCues = /树栖|树上|树冠|林冠|枝头|枝叶间|树洞|树梢|树枝间|树干上/;
 const aquaticHabitatCues =
-  /海洋|海水|海域|海中|海底|海面|海岸|海滩|海湾|浅海|深海|珊瑚礁|潮间带|潮池|河流|溪流|淡水|河口|池塘|湖泊|水底|水中|水域|水生|水面|水田|湿地|沼泽/;
+  /海洋|海水|海域|海中|海底|海面|海岸|海滩|海湾|浅海|深海|珊瑚礁|潮间带|潮池|河流|溪流|淡水|河口|池塘|湖泊|水底|水中|水域|水生|水面|水田/;
 const aerialHabitatCues = /飞行|飞翔|滑翔|振翅|飞越|空中|飞到/;
+const terrestrialLarvaCues = /幼虫.{0,24}(?:沙土|土壤|地面|地下)/;
+const terrestrialPrimaryCues = /^地栖(?:或半树栖)?/;
 
 export function getHabitatCategory(animal) {
   const facts = animal.facts || animal;
   const group = facts.group || animal.group;
-  const habitatText = [facts.habits, facts.behavior, animal.intro].filter(Boolean).join(" ");
+  const habitatText = facts.habits || animal.habits || "";
 
-  if (group === "鸟类" || treeHabitatCues.test(habitatText)) return "air";
+  if (group === "鸟类") return "air";
   if (group === "两栖动物") return "land";
-  if (aquaticGroups.has(group) || aquaticHabitatCues.test(habitatText)) return "water";
+  if (aquaticGroups.has(group)) return "water";
+  if (terrestrialPrimaryCues.test(habitatText)) return "land";
+  if (treeHabitatCues.test(habitatText)) return "air";
+  if (aquaticHabitatCues.test(habitatText)) return "water";
+  if (terrestrialLarvaCues.test(habitatText)) return "land";
   if (aerialHabitatCues.test(habitatText)) return "air";
   return "land";
 }

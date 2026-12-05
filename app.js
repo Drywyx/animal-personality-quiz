@@ -10,7 +10,7 @@ import {
   getMatches,
   getPersonalityTitle,
   isBalanced,
-} from "./quiz-core.js";
+} from "./quiz-core.js?v=habitat-classification-fix";
 
 const animals = [
   {
