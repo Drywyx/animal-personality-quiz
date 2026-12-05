@@ -37,7 +37,7 @@ jobs:
       - name: Prepare site files
         run: |
           mkdir _site
-          cp index.html styles.css app.js quiz-core.js _site/
+          cp index.html styles.css app.js quiz-core.js animal-library.json _site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

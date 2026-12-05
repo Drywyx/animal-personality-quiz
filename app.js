@@ -1,5 +1,6 @@
 import {
   dimensions,
+  buildAnimalCandidates,
   questions,
   getDimensionProfile,
   getLeadTraits,
@@ -164,6 +165,8 @@ const backButton = document.querySelector("#back-button");
 const answers = new Array(questions.length).fill(null);
 let questionIndex = 0;
 let currentMatches = [];
+let testAnimals = animals;
+let animalLoadPromise = null;
 
 function showView(view) {
   [landingView, quizView, resultsView].forEach((section) => {
@@ -254,21 +257,65 @@ const animalShapes = {
   earthworm: '<path d="M23 104q8-46 32-42 23 4 13 31-7 19 8 19 15 0 12-30-3-34 20-31 23 3 20 26" fill="none" stroke="var(--animal-primary)" stroke-width="20" stroke-linecap="round"/><path d="M38 81q6 3 11 10m7-11q6 3 10 9m-3 19q8-2 12 0m18-28q8-2 13 0m13-20q6 2 10 7" fill="none" stroke="var(--animal-accent)" stroke-width="4" stroke-linecap="round"/>',
 };
 
+const paletteByGroup = {
+  海绵动物: "海洋无脊椎动物",
+  刺胞与栉水母动物: "海洋无脊椎动物",
+  扁形动物: "陆生无脊椎动物",
+  "线虫、轮虫与缓步动物": "陆生无脊椎动物",
+  环节动物: "陆生无脊椎动物",
+  软体动物: "海洋无脊椎动物",
+  螯肢动物: "陆生无脊椎动物",
+  甲壳动物: "海洋无脊椎动物",
+  昆虫: "陆生无脊椎动物",
+  "多足与叶足动物": "陆生无脊椎动物",
+  棘皮动物: "海洋无脊椎动物",
+  原索动物: "鱼类",
+  "无颌鱼与软骨鱼": "鱼类",
+  硬骨鱼: "鱼类",
+  两栖动物: "两栖动物",
+  爬行动物: "爬行动物",
+  鸟类: "鸟类",
+  哺乳动物: "哺乳动物",
+};
+
+const groupShapes = {
+  海绵动物: '<path d="M43 125V77q0-12 10-12t10 12v-8q0-13 11-13t11 13V57q0-12 11-12t11 12v21q0-12 10-12t10 12v47z" fill="var(--animal-primary)"/><circle cx="58" cy="93" r="4" fill="var(--animal-light)"/><circle cx="82" cy="88" r="4" fill="var(--animal-light)"/><circle cx="105" cy="99" r="4" fill="var(--animal-light)"/><path d="M38 127h88" stroke="var(--animal-accent)" stroke-width="6" stroke-linecap="round"/>',
+  刺胞与栉水母动物: '<path d="M43 81a37 37 0 0 1 74 0v7H43z" fill="var(--animal-primary)"/><path d="M52 89q-13 22 0 42m15-42q-10 23 1 47m17-47q0 26 0 48m17-48q13 22 0 42m16-42q18 17 7 36" fill="none" stroke="var(--animal-primary)" stroke-width="7" stroke-linecap="round"/><path d="M57 69h46" stroke="var(--animal-accent)" stroke-width="4" stroke-dasharray="3 7"/>',
+  扁形动物: '<path d="M27 92q17-42 54-35 22 4 52 35-30 30-58 26-31-4-48-26z" fill="var(--animal-primary)"/><path d="M54 82q25 12 51 0m-48 18q24 10 44 0" fill="none" stroke="var(--animal-accent)" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="82" r="3" fill="var(--animal-light)"/>',
+  "线虫、轮虫与缓步动物": '<path d="M30 100q12-43 31-18t32 0q18-25 37 8" fill="none" stroke="var(--animal-primary)" stroke-width="16" stroke-linecap="round"/><path d="M47 86v12m17-1v12m18-11v12m19-17v12" stroke="var(--animal-accent)" stroke-width="3"/><circle cx="126" cy="88" r="3" fill="#26362c"/>',
+  环节动物: animalShapes.earthworm,
+  软体动物: animalShapes.octopus,
+  螯肢动物: animalShapes.spider,
+  甲壳动物: '<path d="M47 74q0-24 34-24t34 24v29q-34 25-68 0z" fill="var(--animal-primary)"/><path d="m49 83-24-16-9 12 28 22m-1 0-28 9 2 13 36-9m63-31 24-16 9 12-28 22m1 0 28 9-2 13-36-9M68 57l-6-15m41 15 6-15" fill="none" stroke="var(--animal-primary)" stroke-width="8" stroke-linecap="round"/><circle cx="69" cy="68" r="3" fill="var(--animal-light)"/><circle cx="94" cy="68" r="3" fill="var(--animal-light)"/>',
+  昆虫: animalShapes.bee,
+  "多足与叶足动物": '<path d="M33 87q18-27 37 0t37 0q13-17 26-5" fill="none" stroke="var(--animal-primary)" stroke-width="13" stroke-linecap="round"/><path d="m46 89-11 20m20-14-2 21m19-20 8 20m-2-26 15 19m2-25 19 14m-5-21 17 9" fill="none" stroke="var(--animal-accent)" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="81" r="3" fill="var(--animal-light)"/>',
+  棘皮动物: '<path d="m80 34 13 29 31-9-17 27 23 22-32-2-18 29-8-31-31-6 26-18-5-31z" fill="var(--animal-primary)"/><circle cx="80" cy="82" r="12" fill="var(--animal-accent)"/><circle cx="80" cy="82" r="4" fill="var(--animal-light)"/>',
+  原索动物: '<path d="M24 83q45-43 104-9 8 5 0 11-59 35-104-1-5-4 0-7z" fill="var(--animal-primary)"/><path d="m124 78 21-19-3 24 3 20-21-19zM52 76q14 11 0 23" fill="var(--animal-accent)"/><path d="M38 103h79" stroke="var(--animal-light)" stroke-width="3"/>',
+  "无颌鱼与软骨鱼": animalShapes.salmon,
+  硬骨鱼: animalShapes.clownfish,
+  两栖动物: animalShapes.frog,
+  爬行动物: animalShapes.gecko,
+  鸟类: animalShapes.crow,
+  哺乳动物: animalShapes.wolf,
+};
+
 function createAnimalArt(animal, className) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const [primary, light, accent] = animalPalettes[animal.group];
+  const [primary, light, accent] =
+    animalPalettes[animal.group] || animalPalettes[paletteByGroup[animal.group] || "陆生无脊椎动物"];
+  const shape = animalShapes[animal.id] || groupShapes[animal.group] || animalShapes.cat;
   svg.setAttribute("viewBox", "0 0 160 160");
   svg.setAttribute("class", `animal-art ${className}`);
   svg.setAttribute("aria-hidden", "true");
   svg.style.setProperty("--animal-primary", primary);
   svg.style.setProperty("--animal-light", light);
   svg.style.setProperty("--animal-accent", accent);
-  svg.innerHTML = `<circle cx="80" cy="80" r="74" fill="var(--animal-light)"/>${animalShapes[animal.id]}`;
+  svg.innerHTML = `<circle cx="80" cy="80" r="74" fill="var(--animal-light)"/>${shape}`;
   return svg;
 }
 
 function renderResults() {
-  currentMatches = getMatches(animals, answers);
+  currentMatches = getMatches(testAnimals, answers);
   const profile = getDimensionProfile(answers);
   const balanced = isBalanced(profile);
   const resultGrid = document.querySelector("#result-grid");
@@ -381,7 +428,26 @@ function displayResultDetail(animal) {
     pill.textContent = trait;
     traits.append(pill);
   });
-  detail.replaceChildren(top, intro, traits);
+  const sections = document.createElement("div");
+  sections.className = "result-facts";
+  if (animal.facts) {
+    [
+      ["生活习性", animal.facts.habits],
+      ["性格与反差", animal.facts.behavior],
+      ["特殊生理及作用", animal.facts.physiology],
+      ["环境影响", animal.facts.environment],
+      ["趣味冷知识", animal.facts.funFact],
+    ].forEach(([label, content]) => {
+      const section = document.createElement("section");
+      const heading = document.createElement("h3");
+      const paragraph = document.createElement("p");
+      heading.textContent = label;
+      paragraph.textContent = content;
+      section.append(heading, paragraph);
+      sections.append(section);
+    });
+  }
+  detail.replaceChildren(top, intro, traits, sections);
 }
 
 function selectResult(selectedIndex) {
@@ -393,7 +459,50 @@ function selectResult(selectedIndex) {
   displayResultDetail(currentMatches[selectedIndex].animal);
 }
 
-function startQuiz() {
+async function loadAnimalCandidates() {
+  if (testAnimals !== animals) return;
+  if (!animalLoadPromise) {
+    animalLoadPromise = (async () => {
+      const response = await fetch("./animal-library.json");
+      if (!response.ok) throw new Error(`Animal data request failed: HTTP ${response.status}`);
+      const data = await response.json();
+      if (data.animals?.length !== 300 || data.groups?.length !== 18) {
+        throw new Error("Animal data has an unexpected number of species or groups.");
+      }
+      const candidates = buildAnimalCandidates(animals, data.animals);
+      const representedSourceIds = new Set(candidates.flatMap(({ sourceIds }) => sourceIds));
+      if (representedSourceIds.size !== 300) {
+        throw new Error("Not all document species were added to the test candidates.");
+      }
+      testAnimals = candidates;
+    })().catch((error) => {
+      animalLoadPromise = null;
+      throw error;
+    });
+  }
+  await animalLoadPromise;
+}
+
+async function startQuiz() {
+  const startButton = document.querySelector("#start-button");
+  const status = document.querySelector("#quiz-load-status");
+  const originalLabel = startButton.innerHTML;
+  startButton.disabled = true;
+  startButton.textContent = "正在准备 300 种动物…";
+  status.hidden = true;
+  try {
+    await loadAnimalCandidates();
+  } catch (error) {
+    status.hidden = false;
+    status.textContent = "动物匹配资料暂时无法载入，请检查网络连接后重试。";
+    console.error("Unable to load animal test candidates.", error);
+    showView(landingView);
+    startButton.disabled = false;
+    startButton.innerHTML = originalLabel;
+    return;
+  }
+  startButton.disabled = false;
+  startButton.innerHTML = originalLabel;
   questionIndex = 0;
   answers.fill(null);
   renderQuestion();

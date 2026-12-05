@@ -26,6 +26,93 @@ export const traitNames = {
   protect: "边界清晰",
 };
 
+const behaviorCues = {
+  bond: ["群居", "群体", "群内", "群中", "群落", "社群", "群聚", "成群", "群游", "协作", "合作", "配偶", "成对", "伴侣", "共生", "家族", "蜂群", "集体", "群繁殖"],
+  space: ["独居", "单独", "独自", "独立", "隐蔽", "躲藏", "躲避", "洞穴", "钻洞", "领地", "藏身", "穴居", "离群", "分散", "避开人类", "回到洞", "藏于"],
+  care: ["育幼", "育婴", "育儿", "哺幼", "哺乳", "照料", "照顾", "护幼", "护卵", "孵卵", "守卵", "养育", "亲代", "带幼", "父亲", "哺育", "育雏"],
+  protect: ["防御", "防卫", "防护", "威吓", "攻击", "受威胁", "毒刺", "毒液", "护卫", "守卫", "自卫", "逃逸", "逃跑", "驱赶", "戒备", "警戒", "侵扰"],
+  observe: ["谨慎", "警觉", "敏锐", "敏感", "感知", "探测", "伪装", "拟态", "伏击", "潜伏", "等待", "嗅觉", "听觉", "视觉", "夜视", "辨认", "识别", "察觉", "定位", "观察", "感应"],
+  calm: ["缓慢", "安静", "温和", "耐心", "休眠", "静止", "休息", "减少活动", "慢慢", "固着", "温顺", "低活动", "沉静", "静息", "活动迟缓"],
+  action: ["迅速", "快速", "活跃", "追逐", "奔跑", "跳跃", "捕猎", "捕食", "主动", "冲刺", "飞行", "游动", "迁徙", "扑击", "奔袭", "逃逸", "挖掘", "捕捉", "游泳"],
+  adapt: ["适应", "调整", "变化", "变色", "季节", "迁徙", "切换", "改变", "随环境", "转换", "生活史", "水陆", "洄游", "耐受", "因环境", "调节", "迁移"],
+  order: ["规律", "固定", "周期", "路线", "筑巢", "建造", "巢穴", "结构", "维护", "分工", "储存", "储藏", "定期", "路径", "持续", "长期", "稳定", "繁殖期", "轮流", "循环"],
+  explore: ["探索", "好奇", "学习", "工具", "尝试", "寻找", "发现", "多样", "食性广", "觅食", "探查", "记忆", "记住", "使用工具", "搜寻", "新环境", "观察并学习", "好奇心"],
+};
+
+const groupFallbackTraits = {
+  海绵动物: ["calm", "adapt", "observe"],
+  刺胞与栉水母动物: ["observe", "protect", "adapt"],
+  扁形动物: ["space", "adapt", "observe"],
+  "线虫、轮虫与缓步动物": ["observe", "adapt", "space"],
+  环节动物: ["space", "calm", "action"],
+  软体动物: ["space", "explore", "adapt"],
+  螯肢动物: ["observe", "space", "protect"],
+  甲壳动物: ["adapt", "protect", "action"],
+  昆虫: ["observe", "adapt", "action"],
+  "多足与叶足动物": ["space", "protect", "calm"],
+  棘皮动物: ["observe", "adapt", "action"],
+  原索动物: ["calm", "adapt", "observe"],
+  "无颌鱼与软骨鱼": ["observe", "action", "explore"],
+  硬骨鱼: ["explore", "adapt", "action"],
+  两栖动物: ["observe", "adapt", "calm"],
+  爬行动物: ["observe", "calm", "action"],
+  鸟类: ["observe", "adapt", "action"],
+  哺乳动物: ["observe", "adapt", "action"],
+};
+
+export function deriveAnimalDimensions(record) {
+  const source = [record.habits, record.behavior, record.physiology, record.environment]
+    .filter(Boolean)
+    .join(" ");
+  const result = {};
+  Object.entries(behaviorCues).forEach(([trait, cues]) => {
+    const matches = cues.filter((cue) => source.includes(cue)).length;
+    if (matches) result[trait] = Math.min(3, matches);
+  });
+
+  for (const trait of groupFallbackTraits[record.group] || []) {
+    if (Object.keys(result).length >= 3) break;
+    if (!result[trait]) result[trait] = 1;
+  }
+  if (!Object.keys(result).length) result.observe = 1;
+  return result;
+}
+
+function normalizeScientificName(value) {
+  return (value || "").toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function buildAnimalCandidates(curatedAnimals, records) {
+  const candidates = curatedAnimals.map((animal) => ({ ...animal, sourceIds: [] }));
+  records.forEach((record) => {
+    const latin = normalizeScientificName(record.latin);
+    const existing = latin && candidates.find((animal) => normalizeScientificName(animal.latin) === latin);
+    if (existing) {
+      existing.sourceIds.push(record.id);
+      existing.facts = record;
+      return;
+    }
+
+    const dimensions = deriveAnimalDimensions(record);
+    const traits = Object.entries(dimensions)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([trait]) => traitNames[trait]);
+    candidates.push({
+      id: `document-${record.id}`,
+      name: record.name,
+      latin: record.latin,
+      group: record.group,
+      traits,
+      intro: record.behavior || record.habits,
+      dimensions,
+      facts: record,
+      sourceIds: [record.id],
+    });
+  });
+  return candidates;
+}
+
 const answers = (dimension, choices) =>
   choices.map(([text, primary, secondary]) => ({
     text,
