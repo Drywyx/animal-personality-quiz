@@ -325,6 +325,11 @@ function renderResults() {
   const resultDetail = document.querySelector("#result-detail");
   resultGrid.replaceChildren();
   const [lead, second, third] = currentMatches;
+  const maxAffinity = Math.max(...currentMatches.map(({ affinity }) => affinity), 0);
+  const setAnimalScale = (element, match) => {
+    const scale = maxAffinity ? match.affinity / maxAffinity : 1;
+    element.style.setProperty("--match-scale", String(scale));
+  };
   const artStage = document.querySelector("#result-art-stage");
   const mainArt = document.createElement("div");
   const secondArt = document.createElement("div");
@@ -333,13 +338,13 @@ function renderResults() {
 
   document.querySelector("#personality-title").textContent = getPersonalityTitle(lead.animal, profile);
   document.querySelector("#match-mode-note").textContent = balanced
-    ? "多个行为维度的分数接近，没有单一动物类型能概括你；以下三种动物代表不同侧面。"
-    : `${lead.animal.name}是与你的加权行为倾向最接近的动物，子型由你的答案倾向决定。`;
+    ? "多个行为维度的分数接近；以下从不同动物类群中各选出最贴近的一种。"
+    : `${lead.animal.name}是不同类群中与你的加权行为倾向最接近的代表，子型由你的答案倾向决定。`;
   document.querySelector("#results-intro").textContent = balanced
-    ? "你的多个行为维度较为均衡；前三种动物呈现不同侧面，不代表单一固定类型。"
-    : "首位动物是最接近你选择的行为倾向，另外两种也映照出你不同的侧面。";
+    ? "你的多个行为维度较为均衡；每种动物来自不同类群，分别呈现与你相似的侧面。"
+    : "从不同动物类群中分别选出最接近你的代表；匹配值独立计算，不在前三名之间平分。";
   document.querySelector("#lead-intro").textContent = lead.animal.intro;
-  document.querySelector("#lead-percent").textContent = `${lead.percentage}%`;
+  document.querySelector("#lead-percent").textContent = `${lead.matchValue}%`;
   leadTraits.replaceChildren();
   const leadLabels = [
     ...new Set([lead.animal.signature, ...getLeadTraits(lead.animal, profile).map(({ label }) => label)].filter(Boolean)),
@@ -351,10 +356,13 @@ function renderResults() {
     leadTraits.append(tag);
   });
   mainArt.className = "lead-animal-art";
+  setAnimalScale(mainArt, lead);
   mainArt.append(createAnimalArt(lead.animal, "animal-art-main"));
   secondArt.className = "satellite-animal satellite-two";
+  setAnimalScale(secondArt, second);
   secondArt.append(createAnimalArt(second.animal, "animal-art-small"));
   thirdArt.className = "satellite-animal satellite-three";
+  setAnimalScale(thirdArt, third);
   thirdArt.append(createAnimalArt(third.animal, "animal-art-small"));
   artStage.replaceChildren(mainArt, secondArt, thirdArt);
 
@@ -376,23 +384,26 @@ function renderResults() {
     card.type = "button";
     card.className = `result-card result-card-${index + 1}${index === 0 ? " is-active" : ""}`;
     card.setAttribute("aria-pressed", String(index === 0));
-    card.setAttribute("aria-label", `第 ${index + 1} 名：${match.animal.name}，倾向占比 ${match.percentage}%，查看动物介绍`);
+    card.setAttribute(
+      "aria-label",
+      `第 ${index + 1} 名：${match.animal.name}，${match.lineage}类群匹配度 ${match.matchValue}%，查看动物介绍`,
+    );
     rank.className = "result-rank";
     rank.textContent = `0${index + 1}`;
     identity.className = "result-identity";
     name.className = "result-name";
     name.textContent = match.animal.name;
     group.className = "result-group";
-    group.textContent = match.animal.group;
+    group.textContent = match.lineage;
     identity.append(name, group);
     share.className = "result-share";
     percentage.className = "share-number";
-    percentage.textContent = `${match.percentage}%`;
+    percentage.textContent = `${match.matchValue}%`;
     shareLabel.className = "share-label";
-    shareLabel.textContent = "前三名占比";
+    shareLabel.textContent = "类群匹配度";
     share.append(percentage, shareLabel);
     track.className = "score-track";
-    fill.style.width = `${match.percentage}%`;
+    fill.style.width = `${match.matchValue}%`;
     track.append(fill);
     tags.className = "card-traits";
     const availableTags = [

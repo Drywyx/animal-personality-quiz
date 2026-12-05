@@ -500,18 +500,17 @@ export function getMatches(animals, answers) {
       const affinity = totalWeight
         ? dimensions.reduce((sum, [trait, weight]) => sum + (profile[trait] || 0) * weight, 0) / totalWeight
         : 0;
-      return { animal, affinity };
+      return { animal, affinity, lineage: animal.facts?.group || animal.group || animal.id || animal.name };
     })
-    .sort((a, b) => b.affinity - a.affinity || a.animal.name.localeCompare(b.animal.name, "zh-CN"))
-    .slice(0, 3);
+    .sort((a, b) => b.affinity - a.affinity || a.animal.name.localeCompare(b.animal.name, "zh-CN"));
+  const bestByLineage = new Map();
+  ranked.forEach((match) => {
+    if (!bestByLineage.has(match.lineage)) bestByLineage.set(match.lineage, match);
+  });
 
-  const totalAffinity = ranked.reduce((sum, match) => sum + match.affinity, 0);
-  const shares = totalAffinity
-    ? ranked.map((match) => Math.round((match.affinity / totalAffinity) * 100))
-    : [34, 33, 33];
-  if (shares.length === 3) shares[2] += 100 - shares.reduce((sum, share) => sum + share, 0);
-
-  return ranked.map((match, index) => ({ ...match, percentage: shares[index] }));
+  return [...bestByLineage.values()]
+    .slice(0, 3)
+    .map((match) => ({ ...match, matchValue: Math.round(match.affinity * 1000) / 10 }));
 }
 
 export function getLeadTraits(animal, profile, count = 3) {

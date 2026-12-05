@@ -97,22 +97,43 @@ test("balanced, companionship, observation and exploration profiles are classifi
   assert.equal(getPersonalityTitle(animal, balanced), "平衡型·多面适应者人格");
 });
 
-test("animal ranking uses normalized weighted tendencies and top-three shares sum to 100", () => {
+test("animal ranking uses weighted tendencies and distinct lineages", () => {
   const response = Array(questions.length).fill(null);
   response[0] = 0;
   response[5] = 0;
   const animals = [
-    { name: "社群型", dimensions: { bond: 1, care: 0.5 } },
-    { name: "探索型", dimensions: { explore: 1, adapt: 0.5 } },
-    { name: "观察型", dimensions: { observe: 1, calm: 0.5 } },
-    { name: "安静型", dimensions: { space: 1, comfort: 0.5 } },
+    { name: "社群型", group: "哺乳动物", dimensions: { bond: 1, care: 0.5 } },
+    { name: "探索型", group: "鸟类", dimensions: { explore: 1, adapt: 0.5 } },
+    { name: "观察型", group: "爬行动物", dimensions: { observe: 1, calm: 0.5 } },
+    { name: "安静型", group: "两栖动物", dimensions: { space: 1, comfort: 0.5 } },
   ];
   const matches = getMatches(animals, response);
   assert.equal(matches.length, 3);
   assert.equal(matches[0].animal.name, "社群型");
-  assert.equal(matches.reduce((sum, match) => sum + match.percentage, 0), 100);
+  assert.equal(new Set(matches.map(({ lineage }) => lineage)).size, 3);
+  assert.ok(matches.every(({ matchValue, affinity }) => matchValue === Math.round(affinity * 1000) / 10));
   assert.ok(matches[0].affinity >= matches[1].affinity);
   assert.ok(getLeadTraits(matches[0].animal, getDimensionProfile(response)).length > 0);
+});
+
+test("results select the strongest match from each lineage and retain independent match values", () => {
+  const response = Array(questions.length).fill(null);
+  response[0] = 0;
+  const animals = [
+    { id: "mammal-low", name: "哺乳弱匹配", group: "哺乳动物", dimensions: { bond: 1, space: 1 } },
+    { id: "mammal-best", name: "哺乳最佳", group: "哺乳动物", dimensions: { bond: 1 } },
+    { id: "bird", name: "鸟类代表", group: "鸟类", dimensions: { bond: 1, space: 1 } },
+    { id: "fish", name: "鱼类代表", group: "硬骨鱼", dimensions: { bond: 1, space: 1, nature: 1 } },
+    { id: "reptile", name: "爬行代表", group: "爬行动物", dimensions: { bond: 1, space: 1, nature: 1, comfort: 1 } },
+  ];
+  const matches = getMatches(animals, response);
+
+  assert.deepEqual(matches.map(({ animal }) => animal.name), ["哺乳最佳", "鸟类代表", "鱼类代表"]);
+  assert.equal(new Set(matches.map(({ lineage }) => lineage)).size, 3);
+  assert.ok(matches[0].affinity > matches[1].affinity);
+  assert.ok(matches[1].affinity > matches[2].affinity);
+  assert.ok(matches.every(({ matchValue }) => matchValue >= 0 && matchValue <= 100));
+  assert.notEqual(matches.reduce((sum, match) => sum + match.matchValue, 0), 100);
 });
 
 test("personalized interpretation returns eight bounded Jung-style links and answer evidence", () => {
@@ -136,14 +157,14 @@ test("personalized interpretation returns eight bounded Jung-style links and ans
   assert.equal(evidence[0].answer, questions[0].answers[0].text);
 });
 
-test("equal animal affinities have a deterministic order and valid shares", () => {
+test("equal animal affinities have a deterministic order and equal independent values", () => {
   const animals = ["Zebra", "Antelope", "Badger"].map((name) => ({
     name,
     dimensions: { bond: 1 },
   }));
   const matches = getMatches(animals, Array(questions.length).fill(null));
   assert.deepEqual(matches.map(({ animal }) => animal.name), ["Antelope", "Badger", "Zebra"]);
-  assert.deepEqual(matches.map(({ percentage }) => percentage), [34, 33, 33]);
+  assert.deepEqual(matches.map(({ matchValue }) => matchValue), [0, 0, 0]);
 });
 
 test("invalid answer indexes fail clearly instead of producing fallback scores", () => {
@@ -258,6 +279,8 @@ test("different complete answer patterns produce unique top-three species", () =
   const secondResults = getMatches(candidates, leastAligned);
   assert.equal(new Set(firstResults.map(({ animal }) => animal.id)).size, 3);
   assert.equal(new Set(secondResults.map(({ animal }) => animal.id)).size, 3);
+  assert.equal(new Set(firstResults.map(({ lineage }) => lineage)).size, 3);
+  assert.equal(new Set(secondResults.map(({ lineage }) => lineage)).size, 3);
   assert.notDeepEqual(
     firstResults.map(({ animal }) => animal.id),
     secondResults.map(({ animal }) => animal.id),
