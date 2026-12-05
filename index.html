@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="用 20 个轻松的问题，发现与你行为倾向相近的动物。一次关于自我与自然的趣味探索。"
+    />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>你是哪种动物型人格 — 野性侧写</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="#" aria-label="野性侧写首页" data-home>
+          <span class="brand-mark" aria-hidden="true">野</span>
+          <span>野性侧写</span>
+        </a>
+        <span class="header-note">一场关于自我与自然的探索</span>
+      </header>
+
+      <main id="app" class="main-content">
+        <section class="view landing-view" id="landing-view" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> A LITTLE WILD, A LOT YOU</p>
+            <h1 id="hero-title">你是哪种<br /><span>动物型人格</span></h1>
+            <p class="hero-description">
+              从熟悉的相处方式，到面对未知的选择。用 20 个小问题，看看哪种动物的行为倾向，与你有一点相似。
+            </p>
+            <div class="hero-actions">
+              <button class="button button-primary" id="start-button" type="button">
+                开始探索 <span aria-hidden="true">↗</span>
+              </button>
+              <span class="time-note"><span aria-hidden="true">◷</span> 约 3 分钟 · 共 20 题</span>
+            </div>
+            <div class="quiet-note">
+              <span class="note-icon" aria-hidden="true">✳</span>
+              <span>这不是科学诊断，只是一次轻松的自我观察。</span>
+            </div>
+          </div>
+
+          <div class="hero-art" aria-label="动物剪影组成的圆形插画">
+            <div class="art-orbit orbit-outer"></div>
+            <div class="art-orbit orbit-inner"></div>
+            <div class="art-sun"></div>
+            <span class="art-label label-top">SLOW DOWN</span>
+            <span class="art-label label-bottom">LOOK CLOSER</span>
+            <div class="animal-stamp stamp-fox" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <path d="M22 40 27 17 45 30Q50 28 55 30L73 17 78 40Q84 50 80 63 75 82 50 84 25 82 20 63 16 50 22 40Z" fill="#75886f" />
+                <path d="M29 40 32 25 43 34M71 40 68 25 57 34" fill="#d78d6d" />
+                <ellipse cx="50" cy="59" rx="20" ry="17" fill="#f3e5d7" />
+                <circle cx="42" cy="52" r="2.5" fill="#26362c" />
+                <circle cx="58" cy="52" r="2.5" fill="#26362c" />
+                <path d="m47 59 3-3 3 3-3 3z" fill="#d78d6d" />
+              </svg>
+            </div>
+            <div class="animal-stamp stamp-jelly" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <path d="M24 55a26 26 0 0 1 52 0v7H24z" fill="#758b78" />
+                <path d="M27 60q-12 8-4 22m17-18q-8 15 1 22m13-22q-5 15 5 21m10-25q2 15 13 16m-7-26q12 11 18 2" fill="none" stroke="#758b78" stroke-linecap="round" stroke-width="7" />
+                <circle cx="42" cy="51" r="2.5" fill="#26362c" />
+                <circle cx="58" cy="51" r="2.5" fill="#26362c" />
+              </svg>
+            </div>
+            <div class="animal-stamp stamp-bird" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <path d="M48 51Q15 16 20 48q3 19 29 13Q23 70 35 83q12 10 16-23 4 33 16 23 12-13-14-22 26 6 29-13 5-32-28 3" fill="#d78d6d" />
+                <path d="M50 49v31m0-31q-9-13-14-9m14 9q9-13 14-9" fill="none" stroke="#526b55" stroke-linecap="round" stroke-width="3" />
+                <circle cx="32" cy="47" r="2" fill="#f6f7f2" />
+                <circle cx="68" cy="47" r="2" fill="#f6f7f2" />
+              </svg>
+            </div>
+            <div class="art-center">
+              <span class="center-kicker">FOLLOW</span>
+              <span class="center-word">your<br />nature</span>
+              <span class="center-star" aria-hidden="true">✳</span>
+            </div>
+            <span class="art-caption">多一点好奇<br />少一点标签</span>
+          </div>
+
+          <div class="landing-footer">
+            <span>01 — 07</span>
+            <span class="footer-divider"></span>
+            <span>七大动物类群 · 多种行为倾向</span>
+          </div>
+        </section>
+
+        <section class="view quiz-view" id="quiz-view" aria-labelledby="question-title" hidden>
+          <div class="quiz-topline">
+            <button class="text-button" type="button" data-home>
+              <span aria-hidden="true">←</span> 退出测试
+            </button>
+            <span class="quiz-category" id="question-category"></span>
+            <span class="question-count"><span id="question-current">01</span> <span class="count-divider">/</span> 20</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
+            <span class="progress-fill" id="progress-fill"></span>
+          </div>
+          <div class="question-layout">
+            <div class="question-aside">
+              <span class="aside-index" id="aside-index">01</span>
+              <span class="aside-vertical">A MOMENT TO NOTICE</span>
+            </div>
+            <div class="question-main">
+              <p class="question-overline" id="question-prompt">想象一下这个时刻</p>
+              <h1 id="question-title"></h1>
+              <p class="question-hint">选最像你平常的反应，没有正确答案。</p>
+              <div class="answer-list" id="answer-list" role="group" aria-labelledby="question-title"></div>
+              <div class="quiz-controls">
+                <button class="button button-quiet" id="back-button" type="button">
+                  <span aria-hidden="true">←</span> 上一题
+                </button>
+                <button class="button button-primary" id="next-button" type="button" disabled>
+                  下一题 <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="quiz-footnote"><span aria-hidden="true">✳</span> 你的答案只在本页面用于生成结果。</p>
+        </section>
+
+        <section class="view results-view" id="results-view" aria-labelledby="results-title" hidden>
+          <div class="results-heading">
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR WILD SIDE</p>
+            <h1 id="results-title">你的内在动物，<br /><span>有三种模样。</span></h1>
+            <p class="results-intro">
+              首位动物是最接近你选择的行为倾向，另外两种也映照出你不同的侧面。
+            </p>
+          </div>
+          <section class="result-hero" aria-labelledby="personality-title">
+            <div class="lead-copy">
+              <p class="lead-eyebrow"><span class="eyebrow-line"></span>与你的野性侧写</p>
+              <h2 class="personality-title" id="personality-title"></h2>
+              <p class="lead-intro" id="lead-intro"></p>
+              <div class="lead-traits" id="lead-traits"></div>
+              <div class="lead-share">
+                <strong id="lead-percent">—</strong>
+                <span>占前三名匹配倾向的份额</span>
+              </div>
+              <p class="share-note">前三名倾向占比 <span>· 仅表示这三种结果间的相对份额</span></p>
+            </div>
+            <div class="result-art-stage" id="result-art-stage" aria-label="三种匹配动物的几何插画"></div>
+          </section>
+          <div class="result-grid" id="result-grid"></div>
+          <div class="result-detail" id="result-detail" aria-live="polite"></div>
+          <div class="result-bottom">
+            <p><span aria-hidden="true">✳</span> 动物的行为会随环境、资源与经历变化；相似的是倾向，不是命运。</p>
+            <button class="button button-primary" id="restart-button" type="button">
+              再探索一次 <span aria-hidden="true">↻</span>
+            </button>
+          </div>
+          <p class="source-note">内容依据《常见动物种类说明资料》整理 · 结果仅供趣味自我探索</p>
+        </section>
+      </main>
+      <footer class="site-footer">
+        <span>野性侧写 <span class="footer-dot">·</span> A FIELD GUIDE TO YOU</span>
+        <span>让好奇，成为一种栖息地。</span>
+      </footer>
+    </div>
+  </body>
+</html>
