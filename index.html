@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="用 20 个轻松的问题，发现与你行为倾向相近的动物。一次关于自我与自然的趣味探索。"
+      content="用 20 个情境问题，从 10 个行为维度发现与你倾向相近的动物。一次关于自我与自然的趣味探索。"
     />
     <meta name="theme-color" content="#f6f7f2" />
     <title>你是哪种动物型人格 — 野性侧写</title>
@@ -16,7 +16,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
-    <script src="./app.js" defer></script>
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -34,13 +34,13 @@
             <p class="eyebrow"><span class="eyebrow-line"></span> A LITTLE WILD, A LOT YOU</p>
             <h1 id="hero-title">你是哪种<br /><span>动物型人格</span></h1>
             <p class="hero-description">
-              从熟悉的相处方式，到面对未知的选择。用 20 个小问题，看看哪种动物的行为倾向，与你有一点相似。
+              从熟悉的相处方式，到面对未知的选择。用 20 个情境问题观察 10 种行为倾向，看看哪种动物与你有一点相似。
             </p>
             <div class="hero-actions">
               <button class="button button-primary" id="start-button" type="button">
                 开始探索 <span aria-hidden="true">↗</span>
               </button>
-              <span class="time-note"><span aria-hidden="true">◷</span> 约 3 分钟 · 共 20 题</span>
+              <span class="time-note"><span aria-hidden="true">◷</span> 约 3 分钟 · 10 个维度各 2 题</span>
             </div>
             <div class="quiet-note">
               <span class="note-icon" aria-hidden="true">✳</span>
@@ -114,7 +114,7 @@
             <div class="question-main">
               <p class="question-overline" id="question-prompt">想象一下这个时刻</p>
               <h1 id="question-title"></h1>
-              <p class="question-hint">选最像你平常的反应，没有正确答案。</p>
+              <p class="question-hint">选择最像你平常会做的事；每维两题主测，题目按区分度加权，部分选项也会计入关联倾向。</p>
               <div class="answer-list" id="answer-list" role="group" aria-labelledby="question-title"></div>
               <div class="quiz-controls">
                 <button class="button button-quiet" id="back-button" type="button">
@@ -133,7 +133,7 @@
           <div class="results-heading">
             <p class="eyebrow"><span class="eyebrow-line"></span> YOUR WILD SIDE</p>
             <h1 id="results-title">你的内在动物，<br /><span>有三种模样。</span></h1>
-            <p class="results-intro">
+            <p class="results-intro" id="results-intro">
               首位动物是最接近你选择的行为倾向，另外两种也映照出你不同的侧面。
             </p>
           </div>
@@ -141,6 +141,7 @@
             <div class="lead-copy">
               <p class="lead-eyebrow"><span class="eyebrow-line"></span>与你的野性侧写</p>
               <h2 class="personality-title" id="personality-title"></h2>
+              <p class="match-mode-note" id="match-mode-note"></p>
               <p class="lead-intro" id="lead-intro"></p>
               <div class="lead-traits" id="lead-traits"></div>
               <div class="lead-share">

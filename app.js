@@ -1,205 +1,12 @@
-const questions = [
-  {
-    category: "01 / 家庭与居家",
-    prompt: "忙完一天回到家，你最想先做什么？",
-    answers: [
-      { text: "和熟悉的人说说话，恢复一点连接感。", weights: { bond: 3, comfort: 2 } },
-      { text: "先安静待一会儿，让自己的节奏回来。", weights: { space: 3, calm: 2 } },
-      { text: "找点东西动手做，整理环境或准备吃的。", weights: { care: 2, order: 2, action: 1 } },
-      { text: "随手探索新鲜事，看看有没有意外惊喜。", weights: { explore: 3, adapt: 1 } },
-    ],
-  },
-  {
-    category: "01 / 家庭与居家",
-    prompt: "在家里，什么最容易让你觉得安心？",
-    answers: [
-      { text: "彼此熟悉、随时能互相照应的感觉。", weights: { bond: 3, care: 1 } },
-      { text: "属于自己的角落和不被打扰的时间。", weights: { space: 3, calm: 1 } },
-      { text: "东西各有位置，日常安排有规律。", weights: { order: 3, comfort: 1 } },
-      { text: "有能伸展、走动、接触自然的空间。", weights: { nature: 3, action: 1 } },
-    ],
-  },
-  {
-    category: "01 / 家庭与居家",
-    prompt: "家人临时有事需要帮忙，你通常会？",
-    answers: [
-      { text: "先陪在身边，看看对方此刻需要什么。", weights: { care: 3, bond: 2 } },
-      { text: "问清楚问题，再想一个稳妥的办法。", weights: { order: 2, observe: 2, adapt: 1 } },
-      { text: "马上动起来，边处理边调整。", weights: { action: 3, adapt: 1 } },
-      { text: "给对方空间，同时让他知道我随时在。", weights: { space: 2, care: 2, calm: 1 } },
-    ],
-  },
-  {
-    category: "01 / 家庭与居家",
-    prompt: "和亲近的人一起生活时，你最看重？",
-    answers: [
-      { text: "固定的陪伴和共同的小习惯。", weights: { bond: 3, comfort: 2 } },
-      { text: "亲密但不黏在一起，彼此都有余地。", weights: { space: 2, bond: 1, calm: 1 } },
-      { text: "遇到事情愿意分工，一起把它做好。", weights: { care: 2, action: 2, order: 1 } },
-      { text: "保留新鲜感，一起尝试不同的生活方式。", weights: { explore: 2, adapt: 2, bond: 1 } },
-    ],
-  },
-  {
-    category: "01 / 家庭与居家",
-    prompt: "面对新的家居布置或日常变化，你会？",
-    answers: [
-      { text: "先观察一阵，确认舒适后再慢慢适应。", weights: { observe: 2, comfort: 2, calm: 1 } },
-      { text: "挺期待的，变化会带来新的可能。", weights: { explore: 3, adapt: 2 } },
-      { text: "想保留熟悉的部分，只调整必要之处。", weights: { order: 2, comfort: 2, calm: 1 } },
-      { text: "先试试再说，发现问题时再改。", weights: { adapt: 3, action: 1, explore: 1 } },
-    ],
-  },
-  {
-    category: "02 / 朋友与社交",
-    prompt: "到了一个不太熟悉的聚会，你通常会？",
-    answers: [
-      { text: "先找到一两个人聊起来，再慢慢认识大家。", weights: { bond: 2, explore: 1, adapt: 1 } },
-      { text: "找个舒服的位置，观察气氛再决定。", weights: { observe: 3, space: 1, calm: 1 } },
-      { text: "主动加入话题，把气氛带热一点。", weights: { action: 2, bond: 2 } },
-      { text: "更想和熟人待在一起，不急着扩展社交。", weights: { bond: 2, comfort: 2, space: 1 } },
-    ],
-  },
-  {
-    category: "02 / 朋友与社交",
-    prompt: "朋友心情低落、没有说太多，你更可能？",
-    answers: [
-      { text: "安静陪着，让对方知道不用独自面对。", weights: { care: 3, bond: 2, calm: 1 } },
-      { text: "轻轻问问是否想聊，尊重对方的节奏。", weights: { observe: 2, care: 2, space: 1 } },
-      { text: "帮忙想些可以马上做的小办法。", weights: { action: 2, care: 2, order: 1 } },
-      { text: "带对方换个环境，散步或做点轻松的事。", weights: { nature: 2, action: 1, care: 1 } },
-    ],
-  },
-  {
-    category: "02 / 朋友与社交",
-    prompt: "在团队合作里，你最自然的角色是？",
-    answers: [
-      { text: "连接大家，让信息和关系流动起来。", weights: { bond: 3, adapt: 1 } },
-      { text: "盯住细节，记得容易被忽略的地方。", weights: { observe: 3, order: 1 } },
-      { text: "认领一块任务，集中精力把它完成。", weights: { space: 1, order: 2, action: 1 } },
-      { text: "需要时站出来协调、保护或推进。", weights: { care: 2, action: 2, bond: 1 } },
-    ],
-  },
-  {
-    category: "02 / 朋友与社交",
-    prompt: "你和朋友意见不同，接下来会？",
-    answers: [
-      { text: "把各自的理由讲清楚，再找交集。", weights: { observe: 2, bond: 1, adapt: 1 } },
-      { text: "先不争论，给彼此时间消化一下。", weights: { calm: 2, space: 2 } },
-      { text: "直接说出真实想法，问题摊开更好处理。", weights: { action: 2, protect: 1 } },
-      { text: "试着理解对方的处境，再调整我的看法。", weights: { care: 2, adapt: 2 } },
-    ],
-  },
-  {
-    category: "02 / 朋友与社交",
-    prompt: "你最喜欢哪种朋友相处方式？",
-    answers: [
-      { text: "常常见面，有很多共同的日常。", weights: { bond: 3, comfort: 1 } },
-      { text: "平时各忙各的，见面仍然自在亲近。", weights: { space: 2, bond: 1, calm: 1 } },
-      { text: "一起探索新地方，分享新发现。", weights: { explore: 3, bond: 1 } },
-      { text: "在彼此需要的时候，可靠地出现。", weights: { care: 3, bond: 1 } },
-    ],
-  },
-  {
-    category: "03 / 压力与未知",
-    prompt: "计划突然被打乱，你的第一反应是？",
-    answers: [
-      { text: "先停一下，弄清楚现在发生了什么。", weights: { calm: 2, observe: 2 } },
-      { text: "立刻找替代方案，保持事情往前走。", weights: { adapt: 2, action: 2 } },
-      { text: "联系可靠的人，一起重新安排。", weights: { bond: 2, care: 1, order: 1 } },
-      { text: "换个角度想，说不定能借机尝试新路线。", weights: { explore: 2, adapt: 2 } },
-    ],
-  },
-  {
-    category: "03 / 压力与未知",
-    prompt: "遇到难题时，你更相信哪一种力量？",
-    answers: [
-      { text: "多观察、多收集线索，等合适时机。", weights: { observe: 3, calm: 1 } },
-      { text: "先做一个小行动，从反馈里找到方向。", weights: { action: 2, adapt: 2 } },
-      { text: "和他人合作，彼此补上不同的长处。", weights: { bond: 2, care: 2 } },
-      { text: "安静坚持自己的节奏，不被催促牵着走。", weights: { space: 2, calm: 2 } },
-    ],
-  },
-  {
-    category: "03 / 压力与未知",
-    prompt: "临近截止时间，一项重要任务还没完成，你会？",
-    answers: [
-      { text: "拆分步骤，按轻重缓急一项项推进。", weights: { order: 3, action: 1 } },
-      { text: "集中精力冲刺，先完成最关键的部分。", weights: { action: 3, calm: 1 } },
-      { text: "看看能否分工求助，一起赶上进度。", weights: { bond: 2, adapt: 1, care: 1 } },
-      { text: "先确定真正的目标，必要时重新协商安排。", weights: { observe: 2, adapt: 2 } },
-    ],
-  },
-  {
-    category: "03 / 压力与未知",
-    prompt: "来到陌生的地方，你最常用什么熟悉它？",
-    answers: [
-      { text: "走一走、看看路，记住周围的线索。", weights: { explore: 2, observe: 2 } },
-      { text: "找当地人聊聊，问问他们的经验。", weights: { bond: 2, observe: 1, adapt: 1 } },
-      { text: "先找到能休息的地方，再慢慢扩大范围。", weights: { comfort: 2, calm: 1, observe: 1 } },
-      { text: "不设太多路线，让偶遇带我发现新事物。", weights: { explore: 3, adapt: 1 } },
-    ],
-  },
-  {
-    category: "03 / 压力与未知",
-    prompt: "做选择时，最能帮你定下来的是什么？",
-    answers: [
-      { text: "想清楚长期会带来什么影响。", weights: { observe: 2, calm: 1, order: 1 } },
-      { text: "相信自己的感觉，先迈出一步。", weights: { action: 2, adapt: 1, explore: 1 } },
-      { text: "听听在乎的人的看法，再综合判断。", weights: { bond: 2, care: 1, observe: 1 } },
-      { text: "选择能保留弹性、不把自己困住的路。", weights: { space: 2, adapt: 2 } },
-    ],
-  },
-  {
-    category: "04 / 环境与节奏",
-    prompt: "给自己选一个最想待上一下午的地方？",
-    answers: [
-      { text: "有树、有风、可以随意走走的绿地。", weights: { nature: 3, explore: 1 } },
-      { text: "光线柔和、安静隐蔽的小房间。", weights: { space: 2, calm: 2, comfort: 1 } },
-      { text: "热闹的咖啡馆或能遇见人的公共空间。", weights: { bond: 2, explore: 1, adapt: 1 } },
-      { text: "有水、有岸边，能看着环境慢慢变化。", weights: { nature: 2, calm: 1, observe: 1 } },
-    ],
-  },
-  {
-    category: "04 / 环境与节奏",
-    prompt: "哪一种日常节奏最适合你？",
-    answers: [
-      { text: "规律熟悉，知道接下来大致会发生什么。", weights: { order: 3, comfort: 2 } },
-      { text: "有自己的安静时段，也有自在的弹性。", weights: { space: 2, calm: 2, adapt: 1 } },
-      { text: "安排得充实，常常有值得期待的新事。", weights: { action: 2, explore: 2 } },
-      { text: "跟随身边的人和环境，随时调整状态。", weights: { bond: 1, adapt: 2, observe: 1 } },
-    ],
-  },
-  {
-    category: "04 / 环境与节奏",
-    prompt: "你更喜欢怎样接触自然？",
-    answers: [
-      { text: "仔细观察植物、动物或小小的变化。", weights: { observe: 3, nature: 2 } },
-      { text: "走进户外活动身体，感受风和空间。", weights: { action: 2, nature: 2, explore: 1 } },
-      { text: "和朋友一起去，边走边分享新发现。", weights: { bond: 2, nature: 2, explore: 1 } },
-      { text: "找一个安静角落，享受不被打扰的时间。", weights: { space: 2, calm: 2, nature: 1 } },
-    ],
-  },
-  {
-    category: "04 / 环境与节奏",
-    prompt: "周围太吵、事情太多时，你更需要？",
-    answers: [
-      { text: "找安静处独处一会儿，恢复清晰感。", weights: { space: 2, calm: 3 } },
-      { text: "找信任的人聊聊，把心情理顺。", weights: { bond: 2, care: 1, calm: 1 } },
-      { text: "出去走动、活动一下，让身体换个节奏。", weights: { nature: 1, action: 2, adapt: 1 } },
-      { text: "先理出优先次序，一件一件解决。", weights: { order: 2, observe: 1, action: 1 } },
-    ],
-  },
-  {
-    category: "04 / 环境与节奏",
-    prompt: "看到一个没见过、但看起来有趣的东西，你会？",
-    answers: [
-      { text: "走近看看，想知道它是什么、怎么运作。", weights: { explore: 3, observe: 1 } },
-      { text: "先保持一点距离，观察后再决定。", weights: { observe: 2, calm: 2 } },
-      { text: "找人一起看看，交换彼此的猜想。", weights: { bond: 2, explore: 1, observe: 1 } },
-      { text: "看当下的情况，有需要就接触，没必要就经过。", weights: { adapt: 2, space: 1, calm: 1 } },
-    ],
-  },
-];
+import {
+  dimensions,
+  questions,
+  getDimensionProfile,
+  getLeadTraits,
+  getMatches,
+  getPersonalityTitle,
+  isBalanced,
+} from "./quiz-core.js";
 
 const animals = [
   {
@@ -368,19 +175,17 @@ function showView(view) {
 function renderQuestion() {
   const question = questions[questionIndex];
   const indexLabel = String(questionIndex + 1).padStart(2, "0");
+  const dimension = dimensions.find(({ id }) => id === question.dimension);
+  const dimensionQuestion = questions
+    .slice(0, questionIndex + 1)
+    .filter(({ dimension: id }) => id === question.dimension).length;
 
-  document.querySelector("#question-category").textContent = question.category;
+  document.querySelector("#question-category").textContent =
+    `${question.category} · ${dimension.label} ${dimensionQuestion}/2`;
   document.querySelector("#question-current").textContent = indexLabel;
   document.querySelector("#aside-index").textContent = indexLabel;
   document.querySelector("#question-title").textContent = question.prompt;
-  document.querySelector("#question-prompt").textContent =
-    questionIndex < 5
-      ? "想象一下你的日常"
-      : questionIndex < 10
-        ? "想象一下与他人的相处"
-        : questionIndex < 15
-          ? "想象一下这个不确定的时刻"
-          : "想象一下适合你的环境";
+  document.querySelector("#question-prompt").textContent = `${dimension.label} · 情境选择`;
 
   const progress = ((questionIndex + (answers[questionIndex] === null ? 0 : 1)) / questions.length) * 100;
   const completedCount = questionIndex + (answers[questionIndex] === null ? 0 : 1);
@@ -419,61 +224,6 @@ function renderQuestion() {
       ? '查看我的结果 <span aria-hidden="true">→</span>'
       : '下一题 <span aria-hidden="true">→</span>';
 }
-
-function getMatches() {
-  const traitTotals = getTraitTotals();
-
-  const scoredAnimals = animals
-    .map((animal) => {
-      const affinity = Object.entries(animal.dimensions).reduce(
-        (sum, [trait, weight]) => sum + (traitTotals.get(trait) || 0) * weight,
-        0,
-      );
-      return { animal, affinity };
-    })
-    .sort((a, b) => b.affinity - a.affinity || a.animal.name.localeCompare(b.animal.name, "zh-CN"))
-    .slice(0, 3);
-  const totalAffinity = scoredAnimals.reduce((sum, match) => sum + match.affinity, 0);
-  let remaining = 100;
-
-  return scoredAnimals.map((match, index) => {
-    const percentage =
-      index === scoredAnimals.length - 1
-        ? remaining
-        : totalAffinity
-          ? Math.round((match.affinity / totalAffinity) * 100)
-          : Math.floor(100 / scoredAnimals.length);
-    remaining -= percentage;
-    return { ...match, percentage };
-  });
-}
-
-function getTraitTotals() {
-  const traits = new Map();
-  answers.forEach((answerIndex, index) => {
-    if (answerIndex === null) return;
-    const selected = questions[index].answers[answerIndex];
-    Object.entries(selected.weights).forEach(([trait, weight]) => {
-      traits.set(trait, (traits.get(trait) || 0) + weight);
-    });
-  });
-  return traits;
-}
-
-const traitNames = {
-  bond: "共生守护",
-  care: "温柔照拂",
-  space: "独立观照",
-  observe: "静默观察",
-  action: "行动开拓",
-  explore: "好奇探索",
-  adapt: "灵活应变",
-  calm: "从容蓄能",
-  order: "稳序规划",
-  comfort: "安稳栖居",
-  nature: "自然漫游",
-  protect: "边界守护",
-};
 
 const animalPalettes = {
   哺乳动物: ["#657c66", "#dce8d9", "#d58c6e"],
@@ -517,16 +267,10 @@ function createAnimalArt(animal, className) {
   return svg;
 }
 
-function getPersonalityTitle(animal) {
-  const totals = getTraitTotals();
-  const topTrait = Object.entries(animal.dimensions)
-    .map(([trait, weight]) => [trait, weight * (totals.get(trait) || 0)])
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
-  return `${animal.name}系·${traitNames[topTrait] || "灵活应变"}型人格`;
-}
-
 function renderResults() {
-  currentMatches = getMatches();
+  currentMatches = getMatches(animals, answers);
+  const profile = getDimensionProfile(answers);
+  const balanced = isBalanced(profile);
   const resultGrid = document.querySelector("#result-grid");
   const resultDetail = document.querySelector("#result-detail");
   resultGrid.replaceChildren();
@@ -537,14 +281,20 @@ function renderResults() {
   const thirdArt = document.createElement("div");
   const leadTraits = document.querySelector("#lead-traits");
 
-  document.querySelector("#personality-title").textContent = getPersonalityTitle(lead.animal);
+  document.querySelector("#personality-title").textContent = getPersonalityTitle(lead.animal, profile);
+  document.querySelector("#match-mode-note").textContent = balanced
+    ? "多个行为维度的分数接近，没有单一动物类型能概括你；以下三种动物代表不同侧面。"
+    : `${lead.animal.name}是与你的加权行为倾向最接近的动物，子型由你的答案倾向决定。`;
+  document.querySelector("#results-intro").textContent = balanced
+    ? "你的多个行为维度较为均衡；前三种动物呈现不同侧面，不代表单一固定类型。"
+    : "首位动物是最接近你选择的行为倾向，另外两种也映照出你不同的侧面。";
   document.querySelector("#lead-intro").textContent = lead.animal.intro;
   document.querySelector("#lead-percent").textContent = `${lead.percentage}%`;
   leadTraits.replaceChildren();
-  lead.animal.traits.forEach((trait) => {
+  getLeadTraits(lead.animal, profile).forEach(({ label }) => {
     const tag = document.createElement("span");
     tag.className = "lead-trait";
-    tag.textContent = trait;
+    tag.textContent = label;
     leadTraits.append(tag);
   });
   mainArt.className = "lead-animal-art";

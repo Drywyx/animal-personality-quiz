@@ -868,6 +868,18 @@ a:focus-visible {
   line-height: 1.35;
 }
 
+.match-mode-note {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border: 1px solid #d5dfd1;
+  border-radius: 999px;
+  background: #e2eade;
+  color: #49624c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .lead-intro {
   max-width: 555px;
   margin: 12px 0 15px;
